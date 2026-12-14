@@ -23,3 +23,25 @@ import Proof136
 #check Sparse.Tableau.innerReduction
 #check Sparse.Tableau.outerReduction
 #print axioms Sparse.Tableau.outerReduction
+
+#check Sparse.Stack.execCode
+#check Sparse.Stack.stackBound
+#check Sparse.Stack.programSpec
+#check Sparse.Stack.matchesRequest
+#print Sparse.Stack.Poly
+#check Sparse.Stack.lengthPoly
+#check Sparse.stackLocal
+#check Sparse.streamExact
+#check Sparse.lengthError
+#check Sparse.shortOracleMCSP
+#print Sparse.Rates.Clock
+#check Sparse.Rates.planTime
+#check Sparse.twoClockBound
+#print axioms Sparse.shortOracleMCSP
+#print axioms Sparse.twoClockBound
+#print Sparse.Stack.fixedLanguage
+#check Sparse.Stack.runUnique
+#check Sparse.Stack.quantifiedMachine
+#check Sparse.Stack.uniformToStack
+#print axioms Sparse.Stack.quantifiedMachine
+#print axioms Sparse.Stack.uniformToStack

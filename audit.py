@@ -15,9 +15,17 @@ for path in [Path("Core136.lean"), *sorted(Path("Proof136").glob("*.lean")), Pat
         names.append(f"{ns}.{name}")
 targets = {"Sparse.binaryMCSP", "Sparse.localResources", "Sparse.fixedOracleMCSP",
            "Sparse.equivalenceLearning", "Sparse.Tableau.satSpec", "Sparse.Tableau.qbfSpec",
-           "Sparse.Tableau.serializeBound", "Sparse.Tableau.packetToQBF", "Sparse.uniformOracleMCSP"}
+           "Sparse.Tableau.serializeBound", "Sparse.Tableau.packetToQBF", "Sparse.uniformOracleMCSP",
+           "Sparse.shortOracleMCSP", "Sparse.stackLocal", "Sparse.streamExact", "Sparse.lengthError",
+           "Sparse.Stack.quantifiedMachine", "Sparse.Stack.uniformToStack",
+           "Sparse.Stack.programSpec", "Sparse.Stack.execCode", "Sparse.Stack.lengthPoly",
+           "Sparse.Stack.stackBound", "Sparse.twoClockBound", "Sparse.Rates.planTime"}
 if not targets <= set(names) or len(set(names)) != len(names):
     raise SystemExit("Main theorem missing or duplicate declarations")
+expected_modules = {"Core136", "Proof136"} | {"Proof136." + p.stem for p in Path("Proof136").glob("*.lean")}
+replayed = set(re.findall(r"`((?:Core136|Proof136)(?:[.]\w+)?)", Path("Replay136.lean").read_text()))
+if expected_modules != replayed:
+    raise SystemExit(f"Review replay module list: {expected_modules ^ replayed}")
 with TemporaryDirectory() as tmp:
     audit = Path(tmp, "Audit.lean")
     audit.write_text("import Proof136\n" + "".join(f"#print axioms {name}\n" for name in names))

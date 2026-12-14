@@ -13,23 +13,37 @@ def main : IO Unit := do
     `Proof136.Game, `Proof136.Bounds, `Proof136.Binary, `Proof136.Packet, `Proof136.Local,
     `Proof136.Machine, `Proof136.PolynomialTime, `Proof136.CNF, `Proof136.Tableau,
     `Proof136.Query, `Proof136.Language, `Proof136.Encoding, `Proof136.FiniteControl,
-    `Proof136.PacketMachine, `Proof136.TwoSAT, `Proof136.Learning, `Proof136]
+    `Proof136.PacketMachine, `Proof136.TwoSAT, `Proof136.Learning,
+    `Proof136.Stack, `Proof136.Reader, `Proof136.Terms, `Proof136.NetProgram, `Proof136.PanelProgram,
+    `Proof136.HashProgram, `Proof136.MatrixProgram, `Proof136.ShortOracle, `Proof136.FormulaProgram,
+    `Proof136.StackBounds,
+    `Proof136.Polynomial, `Proof136.Rates, `Proof136]
   let mut cs : Std.HashMap Name ConstantInfo := {}
+  -- Replay in dependency order. Each file has its own private-name scope.
+  -- Preserve every checked declaration and reset only elaborator bookkeeping
+  -- between files, since private helpers can share a user-visible name.
+  let mut checked := env
   for m in modules do
+    let mut localDecls : Std.HashMap Name ConstantInfo := {}
     let (d,_) ← readModuleData (← findOLean m)
     for c in d.constants do
-      if !env.contains c.name then cs := cs.insert c.name c
-  let checked ← env.replay cs
+      if (checked.toKernelEnv.find? c.name).isNone then
+        localDecls := localDecls.insert c.name c
+        cs := cs.insert c.name c
+    checked := Environment.ofKernelEnv (← checked.replay localDecls).toKernelEnv
   for n in [`Sparse.binaryMCSP, `Sparse.localResources, `Sparse.fixedOracleMCSP,
     `Sparse.equivalenceLearning, `Sparse.Tableau.packetToQBF, `Sparse.Tableau.satSpec,
-    `Sparse.Tableau.outerReduction, `Sparse.Tableau.compileSpec, `Sparse.Tableau.questionRoundTrip, `Sparse.uniformOracleMCSP] do
-    unless !env.contains n && checked.contains n do throw (IO.userError "missing target")
+    `Sparse.Tableau.outerReduction, `Sparse.Tableau.compileSpec, `Sparse.Tableau.questionRoundTrip, `Sparse.uniformOracleMCSP,
+    `Sparse.Stack.uniformToStack, `Sparse.Stack.quantifiedMachine, `Sparse.Stack.programSpec, `Sparse.Stack.execCode, `Sparse.Stack.stackBound,
+    `Sparse.Stack.lengthPoly, `Sparse.shortOracleMCSP, `Sparse.stackLocal, `Sparse.streamExact,
+    `Sparse.lengthError, `Sparse.Rates.planTime, `Sparse.twoClockBound] do
+    unless !env.contains n && (checked.toKernelEnv.find? n).isSome do throw (IO.userError "missing target")
   -- Audit every replayed theorem, including private and generated helpers.
   let mut seen : CollectAxioms.State := {}
   let mut count := 0
   for (name, ci) in cs do
     if ci matches .thmInfo _ then
-      unless checked.contains name do throw (IO.userError s!"missing {name}")
+      unless (checked.toKernelEnv.find? name).isSome do throw (IO.userError s!"missing {name}")
       let (_, state) := ((CollectAxioms.collect name).run checked).run seen
       seen := state
       count := count + 1

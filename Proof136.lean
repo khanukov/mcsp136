@@ -1,3 +1,7 @@
+import Proof136.FormulaProgram
+import Proof136.Rates
+import Proof136.StackBounds
+import Proof136.Polynomial
 import Proof136.TwoSAT
 import Proof136.PacketMachine
 import Proof136.Learning
@@ -180,4 +184,187 @@ theorem fixedOracleMCSP (n s : Nat) (tab : Table n) :
 theorem uniformOracleMCSP (M : UniformTM) (e : Nat) (h : Tableau.implementsAll M e) :
     ∀ n s (tab : Table n), FixedResult n s tab M e :=
   fun n s tab => fixedResultOfMachine n s tab M e (h n s)
+
+/-- Sum of the actual serialized request lengths along the selected branch. -/
+def written {n s : ℕ} {A : Type} :
+    Plan (Request n (codeLen n s)) A → ℕ
+  | .done _ => 0
+  | .ask u f => (Stack.writeRequest u).length + written (f (Stack.calls n s u))
+
+theorem writtenBound {n s : ℕ} {A : Type} (p : Plan (Request n (codeLen n s)) A)
+    (h : Only (Stack.calls n s)
+      (fun u => ValidSize u ∧ (Stack.writeRequest u).length ≤ Stack.maxBits n s) p) :
+    written p ≤ (play (Stack.calls n s) p).2 * Stack.maxBits n s := by
+  induction p with
+  | done => exact Nat.zero_le _
+  | ask u k ih =>
+    rw [Only] at h
+    simp only [written,play,Nat.succ_mul]
+    exact (Nat.add_le_add h.1.2 (ih _ h.2)).trans_eq (Nat.add_comm _ _)
+
+def callLimit (n s : ℕ) :=
+  let L := codeLen n s
+  (2*L+1)*(1+L+K n*L)+1+L
+
+theorem shortPrefix (n s : ℕ) (tab : Table n) (i : ℕ) (hi : i ≤ 2^n) :
+    prefixRun (circuits n s) tab (Stack.calls n s) i =
+      prefixRun (circuits n s) tab (reply (circuits n s)) i := by
+  rw [prefixEq,prefixEq]
+  exact (Stack.compiledRun _ (by rw [reply_eq]; exact scanOnly _ _ _ hi)).1
+
+theorem stackLocal (n s : ℕ) (tab : Table n) (i : ℕ) (hi : i ≤ 2^n) :
+    let L := codeLen n s
+    let C := circuits n s
+    let O := Stack.calls n s
+    let st := (prefixRun C tab O i).1
+    let codec := memoryC n L
+    codec.get (codec.put st) = st ∧
+    (play O (install [])).2 ≤ cost n L ∧
+    (∀ x b, (play O (update C.eval x b st)).2 ≤ cost n L) ∧
+    (play O (finish st)).2 ≤ L+1 := by
+  let C := circuits n s
+  let st := (prefixRun C tab (Stack.calls n s) i).1
+  have lim (m) (he : st = some m) : m.log.length ≤ 2*codeLen n s := by
+    unfold st C at he
+    rw [shortPrefix _ _ _ _ hi] at he
+    exact memoryBound _ _ _ hi _ he
+  have eq {A : Type} (p : Plan (Request n (codeLen n s)) A)
+      (h : Only (reply C) ValidSize p) : play (Stack.calls n s) p = play (viaWire C) p :=
+    (Stack.compiledRun p h).1.trans (transport C p h).1.symm
+  have boot (l : Log n (codeLen n s)) (h : l.length ≤ 2*codeLen n s+1) :
+      (play (Stack.calls n s) (install l)).2 ≤ cost n (codeLen n s) := by
+    rw [eq _ (by rw [reply_eq]; exact installOnly _ _ h)]
+    exact installCost _ _ h
+  refine ⟨restore st lim,boot [] (by simp),?_,?_⟩
+  · intro x b
+    change (play _ (update C.eval x b st)).2 ≤ _
+    cases hs : st with
+    | none => exact Nat.zero_le _
+    | some m =>
+      rw [update]
+      split
+      · exact Nat.zero_le _
+      · exact boot _ (Nat.succ_le_succ (lim m hs))
+  · have safe : Only (reply C) ValidSize (finish st) := by
+      cases hs : st with
+      | none => trivial
+      | some m =>
+        simp only [finish,Only]
+        refine ⟨⟨lim m hs,by simp⟩,?_⟩
+        split
+        · apply seqOnly _ _ _ (by trivial)
+          exact extractOnly _ (fun r v hr => ⟨lim m hs,by simpa using hr⟩)
+        · trivial
+    change (play _ (finish st)).2 ≤ _
+    rw [eq _ safe]
+    exact outputCost C st lim
+
+/-- One fixed bit-string oracle. The request size, aggregate traffic,
+    call bound and persistent payload have simultaneous polynomial bounds. -/
+theorem shortOracleMCSP :
+    ∃ e : ℕ, ∀ n s (tab : Table n),
+      let L := codeLen n s
+      let C := circuits n s
+      let O := Stack.calls n s
+      let r := driver C tab O
+      IsCircuitAnswer s tab r.1 ∧ r.2 ≤ callLimit n s ∧
+      Only O (fun u => ValidSize u ∧ (Stack.writeRequest u).length ≤ Stack.maxBits n s)
+        (search C tab) ∧
+      written (search C tab) ≤ callLimit n s * Stack.maxBits n s ∧
+      callLimit n s + Stack.maxBits n s + callLimit n s * Stack.maxBits n s +
+        memoryBits n L ≤ (n+s+2)^e := by
+  have hp := Stack.plusPoly (Stack.plusPoly (Stack.plusPoly Stack.callPoly Stack.lengthPoly)
+    (Stack.timesPoly Stack.callPoly Stack.lengthPoly)) Stack.memoryPoly
+  obtain ⟨e,poly⟩ := hp
+  refine ⟨e,?_⟩
+  intro n s tab
+  obtain ⟨ok,count,safe,_⟩ := mcsp136 n s tab
+  obtain ⟨same,h⟩ := Stack.compiledRun _ safe
+  rw [← driverEq,← driverEq] at same
+  dsimp only
+  rw [same]
+  refine ⟨ok,count,h,?_,poly n s⟩
+  have b := writtenBound _ h
+  rw [← driverEq,same] at b
+  exact b.trans (Nat.mul_le_mul_right _ count)
+
+
+/-- The cursor saturates one position past the end. Reply counts are
+    observational. The client never branches on the count. -/
+abbrev Cursor (n s : ℕ) := ℕ × Option (Memory n (codeLen n s)) × ℕ
+def beginStream (n s : ℕ) : Cursor n s :=
+  (0,play (Stack.calls n s) (install []))
+def feed (n s : ℕ) (v : Cursor n s) (b : Bool) : Cursor n s :=
+  if h : v.1 < 2^n then
+    (v.1+1,step (Stack.calls n s) (circuits n s).eval ⟨v.1,h⟩ b v.2)
+  else (2^n+1,v.2)
+
+/-- The outer none denotes malformed length. Inner none denotes no circuit. -/
+def streamWord (n s : ℕ) (xs : List Bool) : Option (Option (Word (codeLen n s)) × ℕ) :=
+  let v := xs.foldl (feed n s) (beginStream n s)
+  if v.1 = 2^n then
+    let z := play (Stack.calls n s) (finish v.2.1)
+    some (z.1,v.2.2+z.2)
+  else none
+
+theorem cursorLength (n s : ℕ) (xs : List Bool) :
+    (xs.foldl (feed n s) (beginStream n s)).1 = min xs.length (2^n+1) := by
+  induction xs using List.reverseRecOn with
+  | nil => rfl
+  | append_singleton xs b ih =>
+    rw [List.foldl_append,List.foldl_cons,List.foldl_nil,feed]
+    simp only [ih,List.length_append,List.length_singleton]
+    split <;> simp only <;> omega
+
+theorem lengthError (n s : ℕ) (xs : List Bool) :
+    streamWord n s xs = none ↔ xs.length ≠ 2^n := by
+  unfold streamWord
+  simp only [cursorLength]
+  split <;> simp <;> omega
+
+theorem fedPrefix (n s : ℕ) (tab : Table n) (i : ℕ) (hi : i ≤ 2^n) :
+    (List.ofFn (fun j : Fin i => tab (j.castLE hi))).foldl (feed n s) (beginStream n s) =
+      (i,prefixRun (circuits n s) tab (Stack.calls n s) i) := by
+  induction i with
+  | zero => rfl
+  | succ i ih =>
+    rw [List.ofFn_succ',List.concat_eq_append,List.foldl_append,List.foldl_cons,List.foldl_nil]
+    have h := ih (Nat.le_of_lt hi)
+    change feed n s ((List.ofFn (fun j : Fin i => tab (j.castLE (Nat.le_of_lt hi)))).foldl
+      (feed n s) (beginStream n s)) _ = _
+    rw [h,feed,prefixRun]
+    simp only [dif_pos (show i < 2^n from hi)]
+    rfl
+
+theorem streamExact (n s : ℕ) (tab : Table n) :
+    streamWord n s (List.ofFn tab) = some (driver (circuits n s) tab (Stack.calls n s)) := by
+  have h := fedPrefix n s tab (2^n) le_rfl
+  change (List.ofFn tab).foldl (feed n s) (beginStream n s) = _ at h
+  unfold streamWord
+  rw [h]
+  simp [driver]
+
+
+/-- Arithmetic for the conditional consequence. T and U are cost functions,
+    not realizations of SAT algorithms. We charge the actual adaptive run. -/
+theorem twoClockBound {a b : ℕ} (hb : 0 < b) (gap : a*a < 2*(b*b))
+    {T U : ℕ → ℕ} (h : Rates.Clock a b T) (g : Rates.Clock a b U)
+    (e : ℕ) :
+    ∃ N : ℕ, ∀ n ≥ N, ∀ tab : Table n,
+      let s := Rates.threshold n
+      let fees := Rates.bill (fun u => U (T u)) (search (circuits n s) tab)
+      ∃ r : ℕ, r^3 ≤ n^2 ∧ 2^n * (n+s+2)^e + fees ≤ 2^n * 2^r := by
+  obtain ⟨k,searchOK⟩ := shortOracleMCSP
+  obtain ⟨A,p⟩ := Rates.planTime (Nat.mul_pos hb hb) gap (Rates.compose h g) k 1 (by decide)
+  obtain ⟨B,q⟩ := Rates.ordinary e
+  refine ⟨max A B,?_⟩
+  intro n hn tab
+  obtain ⟨_,hc,safe,_,le⟩ := searchOK n (Rates.threshold n) tab
+  have a' : callLimit n (Rates.threshold n) ≤ (n+Rates.threshold n+2)^k := by omega
+  have b' : Stack.maxBits n (Rates.threshold n) ≤ (n+Rates.threshold n+2)^k := by omega
+  rw [driverEq] at hc
+  have res := p n (by omega) _ safe (hc.trans a') b'
+  rw [pow_one] at res
+  obtain ⟨r,rh,c⟩ := q n (by omega)
+  exact ⟨r,rh,(Nat.add_le_add_left res _).trans c⟩
 end Sparse
