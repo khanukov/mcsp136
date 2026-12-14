@@ -1,4 +1,4 @@
-import Proof136.Packet
+import Proof136.Local
 import Proof136.Circuit
 
 namespace Sparse
@@ -130,4 +130,17 @@ theorem binaryMCSP (n s : ℕ) (tab : Table n) :
   · intro u h
     rw [← wireEq _ u h]
     exact packetSpec _ u h
+
+/-- Payload bound excludes the external input cursor and the proof's accounting counter. -/
+theorem localResources (k : ℕ) (hk : k ≤ 2^n) :
+    let state := (prefixRun D f (viaWire D) k).1
+    let codec := memoryC n L
+    codec.get (codec.put state) = state ∧
+    (play (viaWire D) (install [])).2 ≤ cost n L ∧
+    (∀ x b, (play (viaWire D) (update D.eval x b state)).2 ≤ cost n L) ∧
+    (play (viaWire D) (finish state)).2 ≤ L+1 := by
+  have h : ∀ m, (prefixRun D f (viaWire D) k).1 = some m → m.log.length ≤ 2*L := by
+    rw [transportPrefix _ _ k hk]
+    exact memoryBound _ _ k hk
+  exact ⟨restore _ h,installCost _ _ (by simp),fun x b => updateCost _ x b _ h,outputCost _ _ h⟩
 end Sparse

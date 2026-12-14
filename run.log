@@ -54,6 +54,10 @@
 'Sparse.half' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Sparse.capacity' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Sparse.simultaneous' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Sparse.restore' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Sparse.installCost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Sparse.updateCost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Sparse.outputCost' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Sparse.pairGet' depends on axioms: [propext, Quot.sound]
 'Sparse.addressGet' depends on axioms: [propext, Quot.sound]
 'Sparse.panelGet' depends on axioms: [propext, Classical.choice, Quot.sound]
@@ -95,7 +99,8 @@
 'Sparse.mcsp136' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Sparse.transportPrefix' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Sparse.binaryMCSP' depends on axioms: [propext, Classical.choice, Quot.sound]
-Checked 97 theorem axiom reports
+'Sparse.localResources' depends on axioms: [propext, Classical.choice, Quot.sound]
+Checked 102 theorem axiom reports
 Modular pair checks: 490, isolation games: 256, exact tails: 9
 526336 {'yes': 31056, 'empty': 64028, 'final_no': 15060}
 {'hash_checks': 804, 'scale_checks': 1023, 'shift_large': 15, 'shift_small': 43, 'margin_checks': 35466}
