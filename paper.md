@@ -1,8 +1,10 @@
 ---
 title: "One-pass circuit search with few second-level oracle calls"
 subtitle: "MCSP-136 • Modular isolation and a verified query compiler"
-author: "Research coordinated by Dmitry Khanukov"
-date: "14 December 2026 • Preprint 0.4.0"
+author: "Dmitry Khanukov"
+subject: "MCSP-136, research preprint, version 0.4.1, CC BY 4.0"
+keywords: [MCSP, circuit complexity, exact learning, streaming algorithms, Lean 4]
+date: "14 December 2026 • Preprint 0.4.1 • [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)"
 papersize: a4
 geometry: margin=24mm
 header-includes:
@@ -208,4 +210,6 @@ McKay, Murray and Williams (MMW), Algorithm 1, split the stream into blocks of l
 7. M. Sipser. A Complexity Theoretic Approach to Randomness. STOC 1983, 330–335.
 8. R. Shaltiel and C. Umans. [Pseudorandomness for Approximate Counting and Sampling](https://doi.org/10.1007/s00037-007-0218-9). Computational Complexity 15 (2006), 298–341.
 
-**Provenance and limitations.** Dmitry Khanukov coordinated the original MCSP-136 research. AI assistance was used to modify the proof, develop Lean files, test and draft the text. The source and audit are available in the [project repository](https://github.com/khanukov/mcsp136). The distinction between machine-checked statements and implementation arguments is detailed in the accompanying audit. This work gives no separation of complexity classes.
+**Author and AI disclosure.** Dmitry Khanukov is the sole author. He used OpenAI GPT-6.3 Astra for proof development, Lean 4 formalization, test design and manuscript preparation. The author takes responsibility for the work. This preprint has not been peer reviewed.
+
+**Availability and licensing.** The [project repository](https://github.com/khanukov/mcsp136) contains the proof, verification log and a map of the machine-checked results. © 2026 Dmitry Khanukov. The preprint and documentation are licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The original code is distributed under the MIT License. The two Uniform V1 modules from the upstream project retain their Apache 2.0 license.

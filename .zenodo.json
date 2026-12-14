@@ -1,0 +1,22 @@
+{
+  "title": "One-pass circuit search with few second-level oracle calls — Lean 4 formalization",
+  "upload_type": "software",
+  "creators": [
+    {
+      "name": "Khanukov, Dmitry"
+    }
+  ],
+  "description": "<p>This software archive includes the Lean 4.19.0 proof, pinned dependencies, regression tests, verification log and a nine-page preprint.</p>\n<p>A deterministic one-pass protocol finds a circuit with at most s gates for an n-variable truth table or reports that none exists. For L-bit circuit descriptions it uses at most 2L successful mistake updates. A family of modular subset-sum hashes certifies simultaneous bounds on all dissent sets. A compiler turns each adaptive question into a program for a single binary oracle. The Lean 4 development verifies exact search, polynomial bounds on communication and persistent memory, and a fixed word verifier taking one transition per query bit after two blocks are quantified. It also checks a quantified reduction and the arithmetic of a conditional SAT consequence. Tape simulation and the uniform implementation costs of the streaming client are analyzed on paper. This companion to MCSP-135 gives a different proof of the same asymptotic decision bound.</p>\n<p>Dmitry Khanukov is the sole author. He used OpenAI GPT-6.3 Astra for proof development, Lean 4 formalization, test design and manuscript preparation. The author takes responsibility for the work. This preprint has not been peer reviewed.</p>\n<p>The original Lean code, tests, build configuration and verification files use the MIT License. The accompanying paper and documentation are licensed under CC BY 4.0. Proof136/Machine.lean and Proof136/PolynomialTime.lean retain their upstream Apache 2.0 license.</p>",
+  "version": "0.4.1",
+  "access_right": "open",
+  "license": "mit",
+  "language": "eng",
+  "keywords": [
+    "Minimum Circuit Size Problem",
+    "circuit complexity",
+    "exact learning",
+    "streaming algorithms",
+    "polynomial hierarchy",
+    "Lean 4"
+  ]
+}

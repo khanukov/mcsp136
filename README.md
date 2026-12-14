@@ -1,8 +1,10 @@
 # One-pass circuit search with few second-level oracle calls
 
+**Dmitry Khanukov** · Preprint 0.4.1 · 14 December 2026
+
 [Paper](paper.pdf) · [Proof map](AUDIT.md) · [Main theorems](Proof136.lean) · [Verification log](run.log) · [Release notes](RELEASE.md)
 
-**MCSP-136 · Version 0.4.0.** Read the truth table of a Boolean function once. Return a circuit with at most s gates that computes the whole table, or report that none exists. A majority panel predicts the next bit. Each mistake that leaves any candidates shrinks their population by a factor below 16/25. A final check against the compressed table also handles negative instances.
+**MCSP-136.** Read the truth table of a Boolean function once. Return a circuit with at most s gates that computes the whole table, or report that none exists. A majority panel predicts the next bit. Each mistake that leaves any candidates shrinks their population by a factor below 16/25. A final check against the compressed table also handles negative instances.
 
 ## Main results
 
@@ -46,4 +48,14 @@ To regenerate the manuscript, use Pandoc 3.1.11.1 and TeX Live with Latin Modern
     pdflatex -halt-on-error paper.tex
     pdflatex -halt-on-error paper.tex
 
-The research was coordinated by Dmitry Khanukov. AI assistance covered proof development, Lean implementation, testing and writing. The draft awaits author approval for deposit. See [release metadata](RELEASE.md).
+## Citation and licenses
+
+Dmitry Khanukov (2026). [*One-pass circuit search with few second-level oracle calls*](paper.pdf). Preprint, version 0.4.1.
+
+Use the [BibTeX entries](CITATION.bib) to cite the paper or the software. [CITATION.cff](CITATION.cff) describes the Lean formalization. [Release notes](RELEASE.md) include the verification scope and deposit information.
+
+The manuscript, written proofs and documentation are licensed under [CC BY 4.0](LICENSES/CC-BY-4.0.txt). The original Lean code, scripts, tests, build configuration and verification files use the [MIT License](LICENSES/MIT.txt). The two [Uniform V1 imports](third_party/p-np2/README.md) retain [Apache-2.0](third_party/p-np2/LICENSE). See the [license scope](LICENSE).
+
+## Author and AI disclosure
+
+Dmitry Khanukov is the sole author. He used OpenAI GPT-6.3 Astra for proof development, Lean 4 formalization, test design and manuscript preparation. The author takes responsibility for the work. This preprint has not been peer reviewed.

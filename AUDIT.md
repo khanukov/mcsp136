@@ -1,6 +1,8 @@
-# Audit and theorem map • 0.4.0
+# Audit and theorem map • 0.4.1
 
 ## Result
+
+Version 0.4.1 updates authorship, disclosure, licensing and citation. The Lean sources and the reference verification log are identical to [version 0.4.0](https://github.com/khanukov/mcsp136/tree/8cfbcdf478751851b9834b9e14499dd1cfdce04d).
 
 [Sparse.shortOracleMCSP](Proof136.lean) has the quantifier order **∃ e, ∀ n s table**. It proves exact circuit search, a reply limit, a per-question length bound on all reached nodes, a bound on their summed lengths and a simultaneous polynomial bound including the persistent payload. It has no oracle-correctness or efficient-verifier hypothesis. The oracle's truth is fixed by [Reader](Proof136/Reader.lean). Evaluating the two quantifiers directly is expensive. The answer is a legal circuit within the supplied bound or a proof-level negative result. Minimality and canonical output are outside the task.
 
@@ -80,7 +82,7 @@ The clean reference build with Lean 4.19.0 checked **331 named theorem reports**
 | [MMW](https://people.csail.mit.edu/rrw/MCSP-MKTP-stoc19.pdf), Alg. 1, Thm. 1.2 | One-pass search, s at least n | third-level implementation, order N/(s log s) scheduled block merges for large N, each may use multiple decisions | near-linear in s up to logs | N times near-linear in s, update near quadratic in s |
 | MMW Thm. 4.1 | Search including oracle circuits | function oracle, one block answer per merge | order s log s | linear in N in that oracle model |
 | Relaxed merge, direct deduction | ordinary threshold search | second level, O(L) decisions per block | polynomial | N times polynomial |
-| This draft | all inputs, ordinary circuits | fixed second level, O(n L²) decisions | polynomial in n+s | N times polynomial, polynomial update |
+| MCSP-136 | all inputs, ordinary circuits | fixed second level, O(n L²) decisions | polynomial in n+s | N times polynomial, polynomial update |
 
 [CHMY, ECCC revision](https://eccc.weizmann.ac.il/report/2020/103/revision/1/download/) Lemma 16 restates the MMW decision-oracle costs. Lemma 9 motivates separate local simulation. Do not compare a function-valued oracle with a one-bit query as equal units. The phrase sparse calls describes frequency only. The oracle language itself need not be sparse.
 
@@ -88,7 +90,7 @@ Sipser-style isolation and approximate counting are established ideas. The separ
 
 ### Companion manuscripts
 
-* [MCSP-135 v0.3.0](https://github.com/khanukov/mcsp135/tree/cfea631fa8d1915dbd66a4690eb8c3dd9789b9af) has the same deterministic asymptotic decision bound. It minimizes binary matrix hash range on Cartesian powers. The present approach first brackets the live population without monotonicity, then uses modular subset sums to certify all disagreement bounds. The constants 2L and 3L concern different code formats. The 0.4.0 contribution also includes verified compilation to a fixed word verifier.
+* [MCSP-135 v0.3.0](https://github.com/khanukov/mcsp135/tree/cfea631fa8d1915dbd66a4690eb8c3dd9789b9af) has the same deterministic asymptotic decision bound. It minimizes binary matrix hash range on Cartesian powers. The present approach first brackets the live population without monotonicity, then uses modular subset sums to certify all disagreement bounds. The constants 2L and 3L concern different code formats. Version 0.4.0 introduced verified compilation to a fixed word verifier.
 * [MCSP-138 v0.3.0](https://github.com/khanukov/mcsp138/tree/7b6f5514df04e518fbc7a5056f1b5394cb3c1c60) keeps a proper predictor. It uses third-level decisions deterministically or second-level decisions with randomization. MCSP-136 only requires a proper final answer.
 
 The public comparison is specific to those revisions. A common journal submission with MCSP-135 is preferable to separate claims for the same asymptotic theorem. The standalone source package makes this proof independently reproducible. Publication priority and peer review remain separate questions.

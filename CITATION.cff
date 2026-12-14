@@ -1,0 +1,27 @@
+cff-version: 1.2.0
+message: >-
+  Cite this version for the Lean formalization. For the mathematical
+  result, please cite the accompanying preprint listed in CITATION.bib.
+title: "One-pass circuit search with few second-level oracle calls — Lean 4 formalization"
+type: software
+authors:
+  - family-names: Khanukov
+    given-names: Dmitry
+version: "0.4.1"
+date-released: "2026-12-14"
+license: MIT
+repository-code: "https://github.com/khanukov/mcsp136"
+abstract: >-
+  A Lean 4 formalization of deterministic one-pass circuit search. It
+  verifies the answer for every table, a polynomial communication bound,
+  compilation of the two-block queries and a fixed word verifier.
+  Tape-level simulation costs are analyzed in the accompanying preprint.
+  The original code is MIT-licensed. The documentation and paper use
+  CC BY 4.0. Two Uniform V1 imports retain Apache-2.0.
+keywords:
+  - Minimum Circuit Size Problem
+  - circuit complexity
+  - exact learning
+  - streaming algorithms
+  - polynomial hierarchy
+  - Lean 4

@@ -1,0 +1,25 @@
+One-pass circuit search with few second-level oracle calls
+Copyright (c) 2026 Dmitry Khanukov
+
+The following licenses apply to different parts of this work.
+
+* The preprint (paper.md, paper.tex and paper.pdf), written proofs and
+  documentation are licensed under Creative Commons Attribution 4.0
+  International (CC BY 4.0). See LICENSES/CC-BY-4.0.txt and
+  https://creativecommons.org/licenses/by/4.0/ .
+* The original Lean formalization, scripts, tests, build configuration and
+  accompanying verification files are licensed under the MIT License.
+  See LICENSES/MIT.txt.
+* Proof136/Machine.lean and Proof136/PolynomialTime.lean are imported from
+  khanukov/p-np2 and retain the Apache License 2.0. The license and
+  attribution, including the scope of local changes, are in
+  third_party/p-np2/LICENSE and third_party/p-np2/README.md.
+
+Other third-party works and dependencies retain their own terms. This notice
+applies to the extent that the author holds the relevant rights.
+
+For academic use please cite Dmitry Khanukov, "One-pass circuit search
+with few second-level oracle calls" (2026), version 0.4.1. See CITATION.cff
+or CITATION.bib. This request adds no condition to the licenses.
+
+Source: https://github.com/khanukov/mcsp136
