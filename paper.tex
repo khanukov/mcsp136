@@ -65,7 +65,7 @@
   \apptocmd{\@title}{\par {\large #1 \par}}{}{}
 }
 \makeatother
-\subtitle{MCSP-136 • Preprint draft 0.2.0}
+\subtitle{MCSP-136 • Preprint draft 0.3.0}
 \author{}
 \date{14 December 2026}
 
@@ -82,9 +82,11 @@ upper bounds on all dissent sets. This lets the algorithm synthesize a
 small voting panel by existential-universal queries. A log reconstructs
 the entire stream, including on unrealizable inputs. Lean 4 verifies the
 finite binary protocol, exact output, request count, packet widths and
-persistent payload bound. We give separate paper arguments for
-polynomial-time compilation, machine costs and a conditional implication
-for SAT.
+persistent payload bound. We also verify an equivalence learner and a
+reduction to one fixed language of quantified formulas. The
+unconditional construction of these formulas can be exponentially large.
+Polynomial implementation costs and the time consequence for SAT still
+rely on paper arguments.
 
 \section{1. Results and model}\label{results-and-model}
 
@@ -275,8 +277,14 @@ A failed one costs one more and then finalization needs no replies.
 Otherwise finalization costs at most \(1+L\). This proves the aggregate
 bound. For realizable targets the same argument gives an improper
 equivalence learner with at most \(2L+1\) equivalence queries. Each
-counterexample triggers a nonempty update irrespective of order. This
-last interpretation is a paper corollary.
+counterexample triggers a nonempty update irrespective of order. The
+theorem \texttt{Sparse.equivalenceLearning} formalizes this corollary.
+The teacher sees the previous log and the new panel and can return any
+disagreement. Its address determines the label by Boolean
+complementation. If the teacher certifies equivalence, the learner
+returns the panel. For \(k\) equivalence queries the binary reply count
+is exactly \(k(1+L+KL)\). The proof uses only survival and shrinkage, so
+it needs no stream ordering.
 
 \section{5. Binary interface and proof
 scope}\label{binary-interface-and-proof-scope}
@@ -314,6 +322,66 @@ finite blocks. Its direct enumeration is not the fast implementation.
 Lean models a table of exactly the stated length and treats its index as
 the external cursor.
 
+\subsection{5.1. A fixed language of quantified
+formulas}\label{a-fixed-language-of-quantified-formulas}
+
+\textbf{Proposition 5 (Lean).} The same search and reply bound hold with
+one total decision language over finite binary strings. Its inputs
+encode a negated CNF under two quantifier blocks. On the generated
+instances each clause has at most five literals. This finite statement
+gives no polynomial bound in \(n+s\) on the cost of producing the
+instances.
+
+Use the deterministic machine semantics of
+\href{https://github.com/khanukov/p-np2/tree/88f8c84eb0026a2f991640a7cc45c337ee2251c0/pnp3/Complexity/Uniform/V1}{Uniform V1}
+with \(q\) control states, absorbing verdicts, alphabet consisting of
+two bits and a blank, and a clamped tape. On an input of \(m\) bits and
+budget \(B\) take \(W=m+B+1\) cells. Each row records one bit per state,
+one per head position, and three per cell. Write \(R=q+4W\). To fix any
+bit, impose a guarded assignment \(d=f(v)\) for a unary Boolean map
+\(f\). For each possible source bit \(b\) write the clause expressing
+that if every guard bit is set and \(v=b\), then \(d=f(b)\). Each clause
+has at most three guard literals and two data literals. Constants use a
+dummy source.
+
+The initial row uses unguarded assignments. Every subsequent row has
+\(3qW\) possible triggers indexed by the old state, head position and
+scanned symbol. For each trigger impose a guarded assignment for every
+bit of the next row. These specify the new state and head, overwrite the
+scanned cell, and copy all other cells. By induction every legal row
+equals the true row. Conversely the actual run satisfies every
+assignment. Thus the input determines a unique legal tableau, including
+all false bits. A unit clause sets the final acceptance bit. Setting it
+to zero includes timeouts. Absorption identifies acceptance at the
+deadline with acceptance by the deadline.
+
+Prepend \(k\) public bits to the guess \(p\) and challenge \(y\), then
+pin the public input by \(k\) unit clauses. Including input variables,
+the counts of variables and clauses are \[
+ V=m+(B+1)R,\qquad D=k+2R+B(3qW)(2R)+1.
+\] Let \(C_0\) be this CNF with final acceptance bit zero. The oracle
+decides \[
+  \exists p\;\forall u,y,z\;\neg C_0(u,p,y,z),
+\] where \(u\) is the public input copy and \(z\) the tableau. Incorrect
+copies and illegal tableaux cannot witness failure. The four block
+lengths, list lengths and literal indices are unary with a zero
+terminator. Each sign takes one bit. Malformed encodings give false. The
+verified length bound is \(V+4+(D+1)+D(6+5(V+1))\). With the acceptance
+bit set to one, ordinary satisfiability instead expresses existence of
+an accepting extension.
+
+For a packet the public bits encode \(n,s\) in unary followed by the
+packet. In the unconditional instantiation, a separate machine for each
+parameter pair stores an input counter and an entire \(m\)-bit buffer in
+its control. On the blank after the input its transition table selects
+the value of the finite predicate. This costs \(2+(m+1)2^m\) states and
+\(m+1\) steps. The theorem \texttt{Sparse.fixedOracleMCSP} applies this
+construction to every actual packet. The exponential state count
+explains why this theorem alone does not establish Theorem 2.
+
+\subsection{5.2. Efficient
+implementation}\label{efficient-implementation}
+
 \textbf{Proof of Theorem 2.} Encode \(n,s\) in unary or hardwire them
 into the query's verifier circuit. Parse bounded fields, rejecting
 malformed lengths. Decode the bit blocks by slicing and modular
@@ -330,18 +398,22 @@ be any explicit traversal of its rectangular index set. An online
 implementation stores the current payload, materializing the next query
 only when required.
 
-Uniformly unroll the bounded verifier computation by a Boolean circuit
-recording successive tape configurations, with a fixed local transition
-at every position and time. The number of gates and construction time
-are polynomial. Guess and challenge bits are input wires. Deterministic
-intermediate values are gates and require no extra alternation. Truth of
-such two-block circuits is a fixed complete language by the same
-simulation of a polynomial predicate. Each logical question produces one
-circuit query. Simulate each compact computation by polynomially many
+Use one finite control for these loops on the unary parameters and
+packet, with a fixed polynomial clock. In Section 5.1, \(q\) is now
+constant and \(m,B\) are polynomial in \(n+s\). Enumerating rows,
+triggers, coordinates and unary indices uses polynomial time and space.
+The language belongs to \(\Sigma_2^p\) by the explicit unary bounds and
+direct clause checking. Applying the same construction to any
+polynomial-time matrix with two polynomially bounded bit blocks gives
+hardness under polynomial-time many-one reductions. Use fixed block
+lengths by padding. Each logical question produces one quantified
+formula query. Simulate each compact computation by polynomially many
 sweeps on a single work tape and pause input while doing so. Check an
 end marker immediately after \(N\) bits if length validation is
-required. This proves Theorem 2. The compilation and machine-cost
-arguments here are outside the Lean theorem. \(\square\)
+required. This proves Theorem 2. Lean verifies the bounded tableau and
+length bound. A single efficient packet verifier, construction time,
+completeness in a machine cost model and the driver simulation remain
+paper arguments. \(\square\)
 
 \section{6. Conditional time
 consequence}\label{conditional-time-consequence}
@@ -378,16 +450,26 @@ space bound.
 We now reduce this solver assumption to a SAT time bound. If SAT takes
 \(2^{O((\log u)^\alpha)}\) time for fixed \(1\le\alpha<\sqrt2\), guess
 the existential assignment and decide the remaining universal condition
-by negating SAT on the negated matrix with that assignment fixed. Gate
-variables in this inner SAT instance encode gate values by local
-equivalences. Fix a rational \(\beta\) with \(\alpha<\beta<\sqrt2\). The
-resulting nondeterministic computation has a uniform clock
-\(T=2^{O((\log u)^\beta)}\). The Cook--Levin tableau has construction
-time and length polynomial in \(T\). Applying the SAT solver to it costs
-\(2^{O((\log u)^{\beta^2})}\), sufficient for the premise above.
-Consequently a lower bound excluding time \(N2^{n^{2/3}}\) in the
-specified model would rule out all these SAT algorithms. No such lower
-bound is established here. The strict endpoint matters.
+by negating SAT on the negated matrix with that assignment fixed. For
+the language above, the inner SAT instance is the bad-run CNF with unit
+clauses fixing the guess. Fix a rational \(\beta\) with
+\(\alpha<\beta<\sqrt2\). The resulting nondeterministic computation has
+a uniform clock \(T=2^{O((\log u)^\beta)}\). The Cook--Levin tableau has
+construction time and length polynomial in \(T\). Applying the SAT
+solver to it costs \(2^{O((\log u)^{\beta^2})}\), sufficient for the
+premise above. Consequently a lower bound excluding time
+\(N2^{n^{2/3}}\) in the specified model would rule out all these SAT
+algorithms. No such lower bound is established here. The strict endpoint
+matters.
+
+\textbf{Formal scope of the SAT argument.} For the Section 5.1 language,
+fixing \(p\) adds one unit clause per guess bit to the bad-run CNF. Lean
+proves that the query is true exactly when some such CNF is
+unsatisfiable. The outer SAT reduction takes a bounded machine for this
+inner test as an explicit premise. Its proof covers the logical
+equivalence and clause count. Implementing that test from a SAT solver,
+bounding construction and simulation costs and substituting the
+exponents remain outside the formal result.
 
 \section{7. Prior work and
 interpretation}\label{prior-work-and-interpretation}

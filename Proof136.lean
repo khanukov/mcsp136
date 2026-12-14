@@ -1,3 +1,6 @@
+import Proof136.TwoSAT
+import Proof136.PacketMachine
+import Proof136.Learning
 import Proof136.Local
 import Proof136.Circuit
 
@@ -143,4 +146,38 @@ theorem localResources (k : ℕ) (hk : k ≤ 2^n) :
     rw [transportPrefix _ _ k hk]
     exact memoryBound _ _ k hk
   exact ⟨restore _ h,installCost _ _ (by simp),fun x b => updateCost _ x b _ h,outputCost _ _ h⟩
+
+open Pnp3.Complexity.Uniform.V1
+
+/-- One fixed language of bit strings for every n and s. The size bound
+    is parametric in the control size and clock. -/
+def FixedResult (n s : Nat) (tab : Table n) (M : UniformTM) (e : Nat) : Prop :=
+  let L := codeLen n s
+  let C := circuits n s
+  let O := Tableau.replies n s M e
+  let result := driver C tab O
+  IsCircuitAnswer s tab result.1 ∧
+  result.2 ≤ (2*L+1)*(1+L+K n*L)+1+L ∧
+  Only O ValidSize (search C tab) ∧
+  (∀ k ≤ 2^n, ∀ m, (prefixRun C tab O k).1 = some m → m.log.length ≤ 2*L) ∧
+  (∀ w, (Tableau.send n s M e w).length ≤ Tableau.limit n s M e)
+
+theorem fixedResultOfMachine (n s : Nat) (tab : Table n) (M : UniformTM) (e : Nat)
+    (h : Tableau.realizes n s M e) : FixedResult n s tab M e := by
+  unfold FixedResult
+  rw [Tableau.repliesEq _ _ _ _ h]
+  obtain ⟨correct,count,safe,mem,_⟩ := binaryMCSP n s tab
+  exact ⟨correct,count,safe,mem,Tableau.sendBound _ _ _ _⟩
+
+/-- Unconditional finite result. This compiler uses a distinct, exponentially
+    large control for each pair n,s. No efficient machine assumption is hidden. -/
+theorem fixedOracleMCSP (n s : Nat) (tab : Table n) :
+    FixedResult n s tab (Tableau.fallback n s) 1 :=
+  fixedResultOfMachine n s tab _ _ (Tableau.fallbackSpec n s)
+
+/-- The uniform version exposes exactly the machine assumption it consumes.
+    Query construction time and driver time are separate obligations. -/
+theorem uniformOracleMCSP (M : UniformTM) (e : Nat) (h : Tableau.implementsAll M e) :
+    ∀ n s (tab : Table n), FixedResult n s tab M e :=
+  fun n s tab => fixedResultOfMachine n s tab M e (h n s)
 end Sparse

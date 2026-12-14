@@ -7,13 +7,16 @@ import re
 allowed = {"propext", "Classical.choice", "Quot.sound"}
 names = []
 for path in [Path("Core136.lean"), *sorted(Path("Proof136").glob("*.lean")), Path("Proof136.lean")]:
-    ns = "MCSP" if path.name == "Core136.lean" else "Sparse"
     src = path.read_text()
+    ns, = re.findall(r"^namespace ([\w.]+)$", src, re.M)
     if re.search(r"\b(sorry|admit|axiom|opaque|unsafe|native_decide|partial)\b", src):
         raise SystemExit(f"Review disallowed declaration or proof shortcut in {path}")
-    for name in re.findall(r"^(?:@\[[^\n]+\] )?(?:theorem|lemma) (\w+)", src, re.M):
+    for name in re.findall(r"^(?:@\[[^\n]+\] )?(?:theorem|lemma) ([\w.']+)", src, re.M):
         names.append(f"{ns}.{name}")
-if "Sparse.binaryMCSP" not in names or len(set(names)) != len(names):
+targets = {"Sparse.binaryMCSP", "Sparse.localResources", "Sparse.fixedOracleMCSP",
+           "Sparse.equivalenceLearning", "Sparse.Tableau.satSpec", "Sparse.Tableau.qbfSpec",
+           "Sparse.Tableau.serializeBound", "Sparse.Tableau.packetToQBF", "Sparse.uniformOracleMCSP"}
+if not targets <= set(names) or len(set(names)) != len(names):
     raise SystemExit("Main theorem missing or duplicate declarations")
 with TemporaryDirectory() as tmp:
     audit = Path(tmp, "Audit.lean")

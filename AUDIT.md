@@ -1,10 +1,10 @@
-# Audit and theorem map • 0.2.0
+# Audit and theorem map • 0.3.0
 
 ## Result
 
-The finite theorem is unconditional. The Lean entry points in [Proof136.lean](Proof136.lean) are **Sparse.binaryMCSP** (all n, s and tables) and **Sparse.localResources** (any description class, table and in-range prefix). The only foundational dependencies reported for these are propext, Classical.choice and Quot.sound. A successful build checks theorem statements, not authorship, novelty, peer review or correspondence to additional claims.
+The finite search theorems are unconditional. The Lean entry points in [Proof136.lean](Proof136.lean) are **Sparse.binaryMCSP** (all n, s and tables) and **Sparse.localResources** (any description class, table and in-range prefix). The only foundational dependencies reported for these are propext, Classical.choice and Quot.sound. A successful build checks theorem statements, not authorship, novelty, peer review or correspondence to additional claims.
 
-The formal model reads exactly 2ⁿ bits. Gate descriptions are bounded arrays in topological order with constants, AND, OR and NOT. The result is threshold search. Neither optimal gate count nor a canonical code is promised. Truth of a finite existential-universal predicate is used as a unit-cost decision. The executable client operates on a payload containing panels, addresses and labels. The finite sets of all valid codes and the proof-only predicate oracle are used to justify the protocol. The final result uses encoded requests via viaWire.
+The formal model reads exactly 2ⁿ bits. Gate descriptions are bounded arrays in topological order with constants, AND, OR and NOT. The result is threshold search. Neither optimal gate count nor a canonical code is promised. Truth of a finite existential-universal predicate is used as a unit-cost decision. The executable client operates on a payload containing panels, addresses and labels. The finite sets of all valid codes and the proof-only predicate oracle are used to justify the protocol. Theorem 1 uses encoded requests via viaWire. Proposition 5 replaces all replies by the truth of explicitly serialized formulas. The kernel verifies both instantiations.
 
 ## Proof dependencies
 
@@ -23,6 +23,15 @@ The formal model reads exactly 2ⁿ bits. Gate descriptions are bounded arrays i
 | §5 | Packet | historyGet, roundTrip, packetSpec, wireEq, transport. Fixed-width packets and equivalence of answers |
 | §§4–5 | Local | restore, installCost, updateCost, outputCost. Payload codec and local reply budgets |
 | Theorem 1 | ../Proof136.lean | driverEq, memoryBound, mcsp136, transportPrefix, binaryMCSP, localResources |
+| §4 | Learning | learnFrom, equivalenceLearning. Arbitrary truthful counterexamples and exact learner reply count |
+| §5.1 | Machine, PolynomialTime | Uniform V1 absorption, clocks, literal rejection. [Source and terms](third_party/p-np2/README.md) |
+| §5.1 | CNF, Tableau | writeSpec, legalSpec, compileSpec, compileBound, atomCount. Unique run, accept and nonaccept polarity, clause counts |
+| §5.1 | Query, Language | satSpec, qbfSpec, questionBound, uniformReduction. Flat indices, pins, universal trace quantification |
+| §5.1 | Encoding | questionRoundTrip, oracleSpec, serializeBound. One total language and an explicit word-length bound |
+| §5.1 | FiniteControl, PacketMachine | snapshots, finiteDecides, fallbackSize, packetToQBF. Explicit exponential machine and packet reduction |
+| Proposition 5 | ../Proof136.lean | fixedOracleMCSP. All tables, one bit-string oracle and the same reply count |
+| §5.2 | ../Proof136.lean | uniformOracleMCSP. Requires implementsAll for one machine and exponent |
+| §6 | TwoSAT | innerReduction, innerBound, outerBound, outerReduction. The last requires a machine for the guessed inner test |
 
 Core136.lean retains the initial generic lemmas for reproducibility. The new proof uses arithmetic and path lemmas from that file. Its earlier conditional theorems are not treated as unconditional guarantees. The old shift proof is superseded by modular isolation. The exact circuit format now uses three equal-width fields per slot, so L changed while its asymptotic order stayed the same.
 
@@ -32,12 +41,17 @@ Core136.lean retains the initial generic lemmas for reproducibility. The new pro
 * If the universal challenge gives one common competitor instead of one per hash, the two coordinate projections of the Boolean square pass the weakened test without isolating any point. isolation_tests.py checks this witness, 256 tiny games, 490 modular collision counts, nine exact tails and finite threshold margins.
 * The majority of 1000, 0100 and 0010 agrees with 0000 without a valid answer in that class. This example uses a general class, not the full circuit class.
 * tests.py explores 526336 bisection leaves and 110144 four-bit class/table combinations, using population majority. 31056 succeed, 64028 empty early and 15060 need final rejection. historical.py checks the previous proof's constants. These are finite regression tests and do not evaluate the full oracle at production sizes.
-* audit.py collects all named theorem declarations in the project's current source layout. It rejects unknown axiom dependencies, missing reports and proof shortcuts. Inspect.lean displays the top-level types independently.
-* Replay136.lean imports Std and the selected mathlib modules, reads the 14 project modules separately and submits their safe, nonpartial declarations to the Lean kernel through Environment.replay. It checks that both main theorems appear only after replay. Dependencies remain trusted. This uses the same Lean kernel, with no claim of an independent kernel implementation.
+* audit.py collects public theorem and lemma declarations in the project's current source layout. It rejects unknown axiom dependencies, missing reports and proof shortcuts. Inspect.lean displays the top-level types independently.
+* Replay136.lean imports Std and the selected mathlib modules, reads the 25 project modules separately and submits their safe, nonpartial declarations to the Lean kernel through Environment.replay. It checks key targets after replay and audits the union of axiom dependencies of all replayed theorem declarations, including private and generated helpers. Dependencies remain trusted. This uses the same Lean kernel, with no claim of an independent kernel implementation.
+* Smoke.lean checks empty clauses, bad input, quantifier order, timeout, absorption and exact counts on small examples. No formal proof imports it.
 
 ## Remaining verification boundary
 
-The formal statement counts calls, gives the bit format of the input and both quantified strings, and proves an encoding bound for the persistent payload. It does not bound scratch allocated by Lean, prove a costed uniform compiler from the matrix to Boolean circuits, or implement an input-length checker on a Turing machine. Theorem 2 has a direct polynomial-loop and circuit-unrolling argument. The one-tape simulation, Cook–Levin time accounting, exponent substitution and the learning corollary are also outside the Lean proof. Any assertion that the entire manuscript is machine verified would be inaccurate.
+**The finite construction is unconditional.** In Sparse.Tableau, legalSpec identifies the unique tableau with the real run on its input. Nonacceptance includes timeout. Universal quantification uses the negated nonacceptance CNF. Existential quantification of a legal accepting run gives ordinary SAT. For m input bits, q states, B steps and a pinned prefix of length k, let W = m+B+1 and R = q+4W. There are V = m+(B+1)R variables and D = k+2R+B·3qW·2R+1 clauses of width at most five. The encoded length is at most V+4+(D+1)+D(6+5(V+1)). Enumeration of the truth definition is a reference semantics.
+
+**The efficient implementation is open in Lean.** Read the quantifiers in [PacketMachine](Proof136/PacketMachine.lean). The fallback chooses a different control for each n,s and stores the verifier's truth values in an exponentially large transition table. Its linear clock does not give a uniform polynomial algorithm. A proof of ∃ M e, implementsAll M e must instead supply one finite control and exponent before n,s. Its input is unary n, unary s, the packet and both bit blocks. Literal rejection is required on every false instance of this format. Arbitrary raw strings are handled separately by the total formula oracle.
+
+Even with that proof, the runtime of the serializer and the streaming driver, working space during updates, a costed completeness reduction, the end marker and the single-tape simulation need formal cost models. In Section 6, the inner SAT equivalence and outer tableau are checked. Constructing the bounded machine for the guessed inner test from a SAT solver and the exponent substitution remain paper arguments. No proof of a time lower bound is included.
 
 ## Comparison and priority
 
