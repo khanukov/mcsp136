@@ -1,56 +1,58 @@
-# One-pass circuit search with few second-level oracle calls
+# Deterministic one-pass circuit search with a quadratic number of second-level queries
 
-**Dmitry Khanukov** · Preprint 0.4.1 · 14 December 2026
+**Dmitry Khanukov** · MCSP-135 and MCSP-136 · Preprint 0.5.0 · 14 December 2026
 
-[Paper](paper.pdf) · [Proof map](AUDIT.md) · [Main theorems](Proof136.lean) · [Verification log](run.log) · [Release notes](RELEASE.md)
+[Paper](paper.pdf) · [Proof map](AUDIT.md) · [Main theorems](Proof136.lean) · [Verification log](run.log) · [Citation and deposit](RELEASE.md) · [CI](https://github.com/khanukov/mcsp136/actions)
 
-**MCSP-136.** Read the truth table of a Boolean function once. Return a circuit with at most s gates that computes the whole table, or report that none exists. A majority panel predicts the next bit. Each mistake that leaves any candidates shrinks their population by a factor below 16/25. A final check against the compressed table also handles negative instances.
+Given an n-variable truth table in address order, find a circuit with at most s gates computing the entire table, or correctly report that none exists. **One deterministic pass uses at most 10L² + 14L + 5 one-bit answers from one fixed second-level language.** The result holds for every n, s and table, including zero gates, unrealizable inputs and addresses longer than a circuit code.
 
-## Main results
+## The joint result
 
-[**Sparse.shortOracleMCSP**](Proof136.lean) proves exact search for every n, s and table with one fixed binary oracle. Write L = (3s+2)(⌊log₂(n+s+2)⌋+1) and K = 256(n+1)+1. At most 2L successful mistakes occur. The number of one-bit replies is bounded by
+[Sparse.quadraticMCSP](Proof136.lean) proves correctness, query bounds, compilation into one binary language, an exact channel trace and a common polynomial bound on communication and stored state. [Sparse.jointMCSP135](Proof136.lean) proves agreement on existence in the two formats. It also gives a direct output adapter to the MCSP-135 parser with no additional calls.
 
-    Q = (2L + 1)(1 + L + KL) + 1 + L.
+| Circuit code | Length | Worst-case reply bound |
+|---|---|---|
+| MCSP-136, uniform little-endian fields | L = (3s+2)(⌊log₂(n+s+2)⌋+1) | ≤ 10L²+14L+5 ≤ 14L² |
+| MCSP-135, big-endian fields with two-bit tags | L₅ = 2w₅+s(2+2w₅), w₅ = ⌊log₂(n+s+1)⌋+1 | ≤ 56L₅² for the same run |
 
-Each question uses at most A bits, where A is [Stack.maxBits](Proof136/ShortOracle.lean). Total request length along the adaptive execution is at most QA. The persistent payload fits in S = 1 + 2L(n+2+KL) + KL bits, excluding the cursor and observational cost counter. **One exponent e works for all inputs** in Q + A + QA + S ≤ (n+s+2)ᵉ. The search theorem needs no polynomial verifier hypothesis.
+The exact limit is **Q = (L+D+2) + (2L+1)(L+2D+3)**. With n ≤ L the two binary searches use depth parameter D = n. Otherwise the [sparse grid](Proof136/Grid.lean) has D ≤ 2L. Initialization uses at most L+D+2 replies and each input update at most L+2D+3. The output requires no calls. A persistent [register](Proof136/Register.lean) of 2L(n+2)+2L+n+3 bits suffices between input bits, apart from the cursor and the observational count.
 
-| Verified in Lean | What is checked |
-|---|---|
-| [streamExact, lengthError, stackLocal](Proof136.lean) | Left-to-right input, wrong-length detection, payload recovery and local reply budgets. Initialization or one update uses at most 1+L+KL replies. Finalization uses at most 1+L. |
-| [programSpec](Proof136/MatrixProgram.lean) and [compiledRun](Proof136/ShortOracle.lean) | All four question types compile to postorder programs with the correct truth value on every assignment. The actual path and accounting are preserved. |
-| [quantifiedMachine](Proof136/StackBounds.lean) | On a u-bit query, guess u bits and challenge with u bits. The matrix reads exactly u bits in u word-machine transitions, with explicit bounds on all counters, stack depth and word widths, including malformed syntax. |
-| [uniformToStack](Proof136/FormulaProgram.lean) | A uniform polynomial-time matrix in the imported machine model reduces to the same oracle. Lean checks logical equivalence and an explicit bound on encoded length. |
-| [equivalenceLearning](Proof136/Learning.lean) | An improper learner gets at most 2L+1 equivalence replies on realizable targets. Counterexamples can arrive in any order. |
-| [twoClockBound](Proof136.lean) | Given two cost functions with the stated discrete logarithmic bounds, their composition along the real queries satisfies the Section 6 bound. |
+For n = s = 32, L = 686. The previous panel bound gives 7,958,871,160 replies. The new formula gives 1,034,589. These upper bounds are checked in [Smoke.lean](Smoke.lean). They measure the number of answers only. The encoded questions can be large.
 
-**Scope.** Theorems 1 and 1A of the [preprint](paper.pdf) are unconditional in the stated models. Theorem 2 uses paper arguments for the cost of generating programs, the streaming client's temporary space and time, and tape simulation of the verifier and reductions. Section 6 does not supply a SAT algorithm or a time lower bound. No separation of complexity classes follows unconditionally. The finite definition of oracle truth enumerates quantified assignments and is intended as a specification.
+## Why the factor n disappears
 
-The [machine and clock](third_party/p-np2/README.md) come from khanukov/p-np2 under Apache-2.0. They support the tableau and reduction proofs. The exponential control of Proposition 5 and the optional hypothesis in uniformOracleMCSP are unnecessary for Theorem 1A.
+A single legal circuit remembers the observed prefix. A certificate limits how many remaining codes disagree with it at each eligible address before a boundary. When it errs or reaches that boundary, ask for an observed bit whose supporters can be certified small. At an early error one can reuse the certificate at the mistaken address. At the boundary, absence of such a bit would make every true solution pass the next certificate, contrary to the preceding search. Each success replaces U, an upper bound on the size of the logged version space, by ⌊8U/15⌋.
 
-**Related work in this project.** [MCSP-135](https://github.com/khanukov/mcsp135/tree/cfea631fa8d1915dbd66a4690eb8c3dd9789b9af) achieves the same asymptotic decision bound by minimizing the range of a binary hash. This companion develops the modular test, the precise update bound and the verified query compiler. [MCSP-138](https://github.com/khanukov/mcsp138/tree/7b6f5514df04e518fbc7a5056f1b5394cb3c1c60) studies the additional requirement of a proper predictor.
+The key query design keeps the universal prefix check on the candidate separate from the local membership test on the counted codes. Both questions have an existential block and a universal block. On long addresses, [the first disagreement lemma](Proof136/SparseInputs.lean) allows both searches to use a grid of depth O(L).
+
+## Verification scope
+
+The joint theorems have **no complexity, learner, counting, supplied-oracle or realizability hypotheses**. The fixed language quantifies two words of query length. Its deterministic [matrix](Proof136/StackBounds.lean) consumes one bit per transition with bounded stack and cell widths on all strings. A length-m request incurs exactly 2m+3 channel transitions including writing, receiving the answer and clearing. [OnePass](Proof136/OnePass.lean) executes a left fold on raw bits, rejects malformed lengths and proves that each live circuit agrees with the full consumed prefix.
+
+Lean checks the query result in this bounded word model. The ordinary tape implementation of word operations and the cost of generating the programs are explained in the [paper](paper.md) on mathematical grounds. The oracle is a mathematical decision language. Enumerating both quantified blocks is prohibitively expensive. No SAT solver, lower bound or complexity-class separation is assumed or obtained.
 
 ## Reproduce
 
-Install elan, Bash and Python 3.10 or newer. The toolchain is Lean 4.19.0. Lake pins mathlib and its dependencies. From the repository root run
+With elan, Bash and Python 3.10 or newer, use the pinned Lean 4.19.0 installation. To fetch compiled dependencies, run
 
-    lake exe cache get Mathlib/Data/Fin/Basic.lean Mathlib/Logic/Equiv/Fin/Basic.lean Mathlib/Data/Fintype/BigOperators.lean Mathlib/Algebra/BigOperators/Ring/Finset.lean Mathlib/Algebra/Order/BigOperators/Group/Finset.lean Mathlib/Data/ZMod/Basic.lean Mathlib/Tactic/Linarith.lean Mathlib/Tactic/Ring.lean Mathlib/Tactic/Positivity.lean Mathlib/Tactic/NormNum.lean
+    lake exe cache get Mathlib.Data.Fin.Basic Mathlib.Logic.Equiv.Fin.Basic Mathlib.Data.Fintype.BigOperators Mathlib.Algebra.BigOperators.Ring.Finset Mathlib.Algebra.Order.BigOperators.Group.Finset Mathlib.Data.ZMod.Basic Mathlib.Tactic.Linarith Mathlib.Tactic.Ring Mathlib.Tactic.Positivity Mathlib.Tactic.NormNum
+
+Then run
+
     bash verify.sh
-
-The first command fetches compiled dependencies. The second builds the proof, audits all named theorems against the axiom allowlist, replays the project modules in the Lean kernel and runs Lean smoke tests and three Python regression suites. The reference run in run.log covers 331 named theorems and 1,305 theorem declarations including generated helpers across 37 modules. Compare output after Lake messages with run.log. CI runs on pushes and pull requests.
-
-To inspect the central statements, run
-
     lake env lean Inspect.lean
 
-To regenerate the manuscript, use Pandoc 3.1.11.1 and TeX Live with Latin Modern.
+The [reference log](run.log) records 457 named theorems, 1,721 replayed theorem declarations including generated helpers and 49 modules. The kernel replay starts from the listed standard and mathlib imports. Only propext, Classical.choice and Quot.sound are allowed. Four Python suites complement the formal proof. [horizon_tests.py](horizon_tests.py) checks 1,795 address searches and 1,144 small streams under two extremal versions of the gap test.
+
+To regenerate the manuscript with Pandoc 3.1.11.1 and TeX Live with Latin Modern, run
 
     pandoc -s paper.md -o paper.tex
     pdflatex -halt-on-error paper.tex
     pdflatex -halt-on-error paper.tex
 
-## Citation and licenses
+## Lineage, citation and rights
 
-Dmitry Khanukov (2026). [*One-pass circuit search with few second-level oracle calls*](paper.pdf). Preprint, version 0.4.1.
+[MCSP-135](https://github.com/khanukov/mcsp135/tree/cfea631fa8d1915dbd66a4690eb8c3dd9789b9af) supplies the original parser, field codec and channel design. [MCSP-136 v0.4.1](https://github.com/khanukov/mcsp136/tree/8218e9322c06a885b7e61f9ea330768c049b00e5) supplies the modular test and verifier. Both earlier panel algorithms had O(nL²) reply bounds for 1 ≤ n ≤ s. [MCSP-138](https://github.com/khanukov/mcsp138/tree/976f1e97407d9860159b93a4d2be745fcdbe5b9e) obtained a quadratic bound with a deterministic third-level oracle or in expectation with a randomized second-level procedure. The present deterministic second-level result combines the advantages of those bounds.
 
 Use the [BibTeX entries](CITATION.bib) to cite the paper or the software. [CITATION.cff](CITATION.cff) describes the Lean formalization. [Release notes](RELEASE.md) include the verification scope and deposit information.
 

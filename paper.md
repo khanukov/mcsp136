@@ -1,10 +1,10 @@
 ---
-title: "One-pass circuit search with few second-level oracle calls"
-subtitle: "MCSP-136 • Modular isolation and a verified query compiler"
+title: "Deterministic one-pass circuit search with a quadratic number of second-level queries"
+subtitle: "MCSP-135 and MCSP-136"
 author: "Dmitry Khanukov"
-subject: "MCSP-136, research preprint, version 0.4.1, CC BY 4.0"
+subject: "MCSP-135 and MCSP-136, research preprint, version 0.5.0, CC BY 4.0"
 keywords: [MCSP, circuit complexity, exact learning, streaming algorithms, Lean 4]
-date: "14 December 2026 • Preprint 0.4.1 • [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)"
+date: "14 December 2026 • Preprint 0.5.0 • [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)"
 papersize: a4
 geometry: margin=24mm
 header-includes:
@@ -15,37 +15,46 @@ fontsize: 11pt
 colorlinks: true
 ---
 
-**Abstract.** A stream of $2^n$ bits specifies a Boolean function. We seek a circuit of size at most $s$ for the entire stream, allowing a negative answer. For $L$-bit circuit descriptions a deterministic one-pass algorithm needs at most $2L$ successful mistake updates and $O((n+1)L^2)$ one-bit replies from a fixed second-level oracle. Modular subset sums certify simultaneous bounds on dissent at every address. We compile each adaptive question into a short program with two quantified bit blocks. Lean 4 verifies the search, including rejection, the compiler, a polynomial bound on total communication and a single bounded word machine for the oracle matrix. The machine reads one query bit per transition. The cost of simulating word operations on tapes and the uniform implementation of the streaming client are analyzed on paper. We also give a conditional implication for SAT and identify its verified arithmetic. This companion to MCSP-135 studies a different certificate for the same asymptotic search bound.
+**Abstract.** Given an $n$-variable truth table in address order and a gate bound $s$, we find a circuit of at most $s$ gates or report that none exists. Our deterministic one-pass algorithm uses at most $10L^2+14L+5$ one-bit answers from a single language in $\Sigma_2^p$, where $L$ is the length of a circuit description. The bound holds even when an address is longer than a description. One circuit represents the observed prefix. A simultaneous isolation certificate controls disagreement up to a chosen address. At that boundary we either find a previously observed bit that reduces a population bound or certify rejection. Two searches on a sparse set of addresses suffice. Lean 4 verifies the search, the quadratic bound, the bit-level interface and a fixed bounded word machine for the two-block predicate. We give the usual tape simulation argument separately.
 
-# 1. Results and model
+# 1. Problem and result
 
-A table has $N=2^n$ bits in increasing index order $0,\ldots,N-1$. The parameters $n,s$ are known before streaming. A call has one binary reply. We count every prefix decision, including those recovering an output. A description is valid if it encodes a circuit with at most $s$ gates. Any such description computing the table is an acceptable answer. Equivalence of two descriptions does not merge them in a count.
+Let $N=2^n$. The input stream consists of $f(0),\ldots,f(N-1)$ in that order. The algorithm knows the natural numbers $n,s$ and may pause while processing a bit. Its output is a legal circuit for the whole table or the answer NONE. It need not find the smallest circuit. A query is a binary string and its only reply is a bit. In particular the oracle never returns a circuit, a hash family or an address.
 
-**Theorem 1 (finite binary protocol, Lean).** For all natural $n,s$ and every table, the deterministic protocol below returns a valid answer or returns NONE exactly when no such circuit exists. Define
+Put $w=\lfloor\log_2(n+s+2)\rfloor+1$ and $L=(3s+2)w$. Each of the $3s+2$ fields has $w$ bits. The first two unsigned fields give gate count and output index. Each of $s$ slots has three fields of width $w$ for tag and two incoming wires. Fields are little-endian. Wires start with constants 0 and 1 followed by the input bits from least significant to most significant. Tags 0, 1 and 2 mean AND, OR and NOT. An active gate sees only earlier wires. NOT uses a zero second field. Inactive slots are zero. The output must be available. Arbitrary fanout is allowed. All field values are at most $n+s+2$. Legal arrays define the circuit model, and packing then parsing recovers each such array.
+
+**Theorem 1 (deterministic search).** For all $n,s\ge0$ and all tables the algorithm returns a correct answer after one pass. Whenever live, it holds a legal circuit consistent with every bit already consumed. Let $D\le2L$ be the search depth from Section 2. The total number of one-bit replies is at most
 $$
- w=\lfloor\log_2(n+s+2)\rfloor+1,\qquad L=(3s+2)w,\qquad K=256(n+1)+1.
+ Q=(L+D+2)+(2L+1)(L+2D+3)
+ \ \le\ 10L^2+14L+5\ \le\ 14L^2 .
 $$
-The number of oracle replies is at most
+If $n\le L$ one may take $D=n$ and $Q\le6L^2+11L+5$. The persistent payload between input bits has $2L(n+2)+2L+n+3$ bits, apart from the address cursor and a counter used only to report the number of replies. All requests go to the same language. Their individual and aggregate bit lengths are polynomial in $n+s+2$.
+
+**What changes the bound.** Reconstructing a panel of $\Theta(n+1)$ descriptions at each of $O(L)$ updates costs $O((n+1)L^2)$ decisions. We recover one description per update. It represents the past exactly and has a certificate for a specified initial interval of addresses. The interval may end before a prediction fails. Crossing its endpoint is a reason to act even when the current prediction is correct. The argument in Section 5 explains why the bits already seen suffice to make progress in that case.
+
+# 2. Searching short encodings of addresses
+
+An $n$-bit address is an integer in $[0,N)$. Put $a=\lfloor\log_2(n+2)\rfloor+1$. When $n\le L$, all addresses are eligible and $D=n$. When $n>L$, set
 $$
- (2L+1)(1+L+KL)+1+L.
+ R=2\lfloor L/a\rfloor,\qquad D=aR.
 $$
-Initialization and each single update use at most $1+L+KL$ replies each. Final extraction uses at most $1+L$. Between updates, the persistent payload fits in $1+2L(n+2+KL)+KL$ bits, apart from the address cursor. Each request in this version uses the fixed-width fields of Section 5. Its reply is the exact truth value of an explicit existential-universal predicate, including in the gap of its counting test. The theorem requires neither a complexity hypothesis nor a promise that the table is realizable.
+An address is then eligible if it has at most $R$ one-bits. In either case $D\le2L$.
 
-**Theorem 1A (compiled search, Lean).** The same result, reply bound $Q$ and persistent payload bound $S$ hold for a single language of finite bit strings, independent of $n,s$. Let $A$ be the per-query bound in Section 5.2. The sum of the lengths of all questions on the actual path is at most $QA$, and
+**Lemma 2 (first disagreement).** The first disagreement of any two circuits, when it exists, is eligible.
+
+**Proof.** Suppose bit $j$ is set there and wire number $j+2$ appears in no field of either circuit. Clearing that bit produces a smaller address. For each circuit, the two evaluations agree on every wire index mentioned in its fields. This holds initially for the constants and the unchanged input wires. Appending a gate preserves agreement because its operands are mentioned indices and the list lengths are equal. In particular the outputs do not change, contradicting the choice of address. The two arrays together mention at most $2(3s+2)$ distinct indices. This is at most $R$ when $n>L$, since $a\le w$. Counting every field, even a tag, only enlarges the bound. $\square$
+
+**Lemma 3 (ordered grid).** Write $E=2^D$. There is a nondecreasing function $G$ on $0,\ldots,E+1$ with $G(0)=0$, $G(E)=N$, $G(E+1)=N+1$ that hits every eligible address. If an eligible $x$ lies in $[G(j),G(j+1))$, it equals $G(j)$.
+
+**Proof.** For $n\le L$ take the identity. Otherwise decode a $D$-bit index below $E$ in $R$ digits of $a$ bits, most significant first. The empty string decodes to zero. A leading digit zero gives zero as well. For a positive digit $b$ set $h=2^{b-1}$ and return
 $$
-  \exists e\in\mathbb N\ \forall n,s\qquad Q+A+QA+S\le(n+s+2)^e.
+ h+\min(h-1,\text{value of remaining digits}).
 $$
-On any $u$-bit query the language quantifies an existential and a universal block of $u$ bits each. Its matrix takes exactly $u$ transitions on a fixed word stack machine. After $i$ transitions the stack has depth at most $i$, vectors have length at most $i$ and numerical entries are below $2^{i+1}$. The streaming client detects any table length different from $2^n$. These statements concern word transitions, bit lengths and oracle replies.
+Cap the final answer at $N$, then append the two stated endpoints. Each leading-digit block stays within $[h,2h)$, so induction gives monotonicity. To hit $x$, list the positions of its set bits in decreasing order, increased by one and padded with zeros. These digits fit because $2^a>n$. The lower part of $x$ is smaller than its highest power of two, so clipping leaves it unchanged. The last assertion follows from monotonicity and coverage. Repeated grid values cause no difficulty. A single entry requires only $R$ levels of recursion, with $2^a\le2(n+2)$. The grid is never enumerated. $\square$
 
-**Theorem 2 (machine implementation, paper proof).** For $s\ge n\ge 1$, the same query bound holds with one fixed $\Sigma_2^p$-complete decision oracle, with query lengths, client workspace, initialization, worst-case update and finalization polynomial in $n+s$. Ordinary time is $N\,\mathrm{poly}(n+s)$. This includes the cost of constructing the queries. The machine has a pausable one-way input, a two-way work tape and a query interface. Only the oracle's computation is excluded.
+# 3. Certifying small sets with two quantifiers
 
-**Encoding.** The first two $w$-bit unsigned fields give gate count and output index. Each of $s$ slots has three fields of width $w$ for tag and two incoming wires. Fields are little-endian. Wires start with constants 0 and 1 followed by the input bits from least significant to most significant. Tags 0, 1 and 2 mean AND, OR and NOT. An active gate sees only earlier wires. NOT uses a zero second field. Inactive slots are zero. The output must be available. Arbitrary fanout is allowed. These conventions give a representation of any circuit in the stated basis by topological ordering and padding. Lean defines the circuit model directly by these legal arrays and verifies packing followed by parsing for all of them.
-
-The finite proof works more generally for arbitrary predicates of validity and evaluation on $L$-bit codes. The machine bound for a general class additionally requires uniform polynomial-time validity and evaluation. This distinction matters, since the finite theorem does not restrict the cost of an arbitrary function.
-
-# 2. Certifying small fibers simultaneously
-
-**Lemma 3 (total gap test).** Let $S_x$ be subsets of the $L$-bit words, one for each address $x$. There is a two-block test Small with these guarantees for $M>0$.
+**Lemma 4 (total gap test).** Let $S_x$ be subsets of the $L$-bit words, one for each address $x$. There is a two-block test Small with these guarantees for $M>0$.
 
 * If $16|S_x|\le15M$ for every $x$, Small accepts.
 * If Small accepts, then $|S_x|<M$ for every $x$.
@@ -74,130 +83,137 @@ $$
 $$
 If no hash isolates $a$, choose one distinct colliding competitor for each hash to violate the condition. Conversely an isolating index passes every challenge. The search for $j$ loops over $r$ positions inside the matrix. Supplying just one common competitor would break the converse. $\square$
 
-# 3. Constructing a panel
+**Restriction.** If the test accepts a family of sets, it accepts the constant family repeating any one member. Reuse the same hashes and specialize the universal condition to the selected address. For $M=1$ this follows from emptiness. We will use restriction inside the gap, where the two numerical implications alone are insufficient.
 
-Let $V$ be the set of valid descriptions agreeing with the stored mistakes. A live query tests whether any such code exists. For nonempty $V$ write $m=|V|$. Apply Small to the constant family $S_x=V$, overriding it to true above $2^L$. Start a bisection with false endpoint 1 and true endpoint $2^L+1$. Replace the endpoint having the midpoint's answer. After $L$ decisions the endpoints are consecutive $U,U+1$, and
-$$m\le U,\qquad 15U<16m.$$
-The first inequality follows from the true upper endpoint or the universe bound. The second follows from the false lower endpoint. No monotonicity in the gap is required.
+# 4. The algorithm
 
-**Lemma 4 (integer sampling).** Write $q=128(n+1)$ and $K=2q+1$. Some ordered list of $K$ elements of $V$, with repetitions allowed, has at most $9m/16$ dissenters from its majority at every address.
-
-**Proof.** Consider the at most $2^{n+1}$ pairs $(x,b)$ for which at most $7m/16$ codes output $b$ at $x$. For one such pair assign weight 9 to a code outputting $b$ and 7 to each other code. The weight sum is at most $63m/8$. Assign to a list the product of its weights. The sum over lists is at most $(63m/8)^K$ by distributivity. A list giving the pair a majority has weight at least $9\cdot63^q$. Since $2\cdot63^{128}\le64^{128}$, we have
+Keep a log $\ell$ of address and label pairs. Write $V$ for the set of legal codes matching this log, with distinct codes counted separately. The client never enumerates $V$. Keep an integer $U$ with $|V|\le U$, initially $2^L$ with the empty log. At any given installation set
 $$
- 2^{n+1}63^K<8^K\cdot9\cdot63^q.
+ u=\lfloor8U/15\rfloor,\qquad M=u+1 .
 $$
-The total weight over all selected pairs and lists is therefore below $m^K\cdot9\cdot63^q$. Some list gives none of the selected pairs a majority. Its majority always has population support greater than $7m/16$, which proves the claim. $\square$
+Initially run the selection procedure below with an empty checkpoint. A checkpoint describes the first $i$ observed bits by a circuit $h$ and the last bit $b$. Thus $F(x)=b$ for $x+1=i$ and $F(x)=h(x)$ otherwise, for $x<i$. At $i=0$ the condition is vacuous.
 
-For a candidate list let $S_x$ be the codes in $V$ dissenting from its majority at $x$. Use $M=\lceil3U/5\rceil$. A passing panel must have every entry in $V$ and pass Small on these fibers. Lemma 4 ensures existence because $9m/16\le15M/16$. Conversely every passing list has
+**Selecting a circuit.** For $t\le N$ and a code $c$ define the family
 $$
- |S_x|<M \quad\Longrightarrow\quad |S_x|<3U/5<16m/25,
+ S_x(c,t)=
+ \begin{cases}
+ \{g\in V:g(x)\ne c(x)\}, & x<t\text{ and }x\text{ eligible},\\
+ \varnothing, & \text{otherwise}.
+ \end{cases}
 $$
-where the first step uses integrality. The panel bits join the existential block containing the hash family. Existence subject to any prescribed bits therefore uses the same two blocks. Ask if the next bit can be zero, taking one otherwise. After $KL$ decisions the reconstructed panel passes. At no point must a prover supply a unique witness.
+A pick request asks for the existence of a code $c\in V$ satisfying specified code bits, agreeing with $F$ everywhere before $i$, and passing $\mathrm{Small}(S(c,t),M)$. For $t>N$ the answer is false. Let $P(t)$ denote the request with no specified code bits.
 
-# 4. Stream correctness and accounting
+1. Ask $P(0)$. Reject if the answer is false.
+2. Start with indices $0,E+1$ with answers true and false respectively for $P(G(j))$. For $D+1$ rounds ask about the midpoint rounded down. Move the true endpoint on a true answer and the false endpoint otherwise.
+3. Write $j$ for the final true index and $t=G(j)$. Recover one passing $c$ at $t$ with $L$ pick requests. In each position try zero with the earlier bits fixed. If this fails fix one. Keep $(\ell,U,c,t)$.
 
-Initialize the log to empty and install a panel by a live test, bisection and panel extraction. On an agreement, keep the payload unchanged. On a mistake, append the address, observed label and old panel. Reinstall using all logged labels. A failed live test changes the payload to the absorbing empty state. A true code survives every filter. In the nonempty case the remaining space is exactly the old dissent set, since labels are binary. Two consecutive mistakes retaining nonempty spaces reduce their cardinality by a factor strictly below one half. From at most $2^L$ codes this permits at most $2L$ nonempty updates.
+The bracket ends with consecutive indices. The invariant only uses the two endpoint values, so it also works for a nonmonotone Boolean test. We have $P(t)$ and $\neg P(t+1)$. Indeed if $t=N$ the latter is automatic. Otherwise $j<E$ and $G(j+1)\le N$. The endpoints differ because their answers differ. By Lemma 3 the eligible addresses before $G(j+1)$ are exactly those before $t+1$. The families agree, hence the false answer transfers.
 
-On a completed live run, find the first logged address at least $i$ in chronological order. Return the stored label on equality. If the address is larger, evaluate its old panel at $i$. If no such entry exists, evaluate the current panel. This decoder equals the original stream because every interval used one panel and all exceptions were logged. The implementation stores entries newest first and recursively discards later updates.
-
-A live space alone cannot establish success. The three allowed tables 1000, 0100 and 0010 predict 0000 by majority with no mistakes, although 0000 is absent. The final query guesses a valid code and universally compares its evaluation to the decoder. On success, recover the code with $L$ additional decisions. This makes the search exact even on negative tables.
-
-Each installation costs either one reply on emptiness or $1+L+KL$ replies on success. There are at most $2L+1$ successful installations. A failed one costs one more and then finalization needs no replies. Otherwise finalization costs at most $1+L$. This proves the aggregate bound. For realizable targets the same argument gives an improper equivalence learner with at most $2L+1$ equivalence queries. Each counterexample triggers a nonempty update irrespective of order. The theorem \texttt{Sparse.equivalenceLearning} formalizes this corollary. The teacher sees the previous log and the new panel and can return any disagreement. Its address determines the label by Boolean complementation. If the teacher certifies equivalence, the learner returns the panel. For $k$ equivalence queries the binary reply count is exactly $k(1+L+KL)$. The proof uses only survival and shrinkage, so it needs no stream ordering.
-
-# 5. Binary interface and proof scope
-
-For fixed parameters let $E=n+2+KL$ be the bits per optional event, including a presence flag. The state uses a live flag, $2L$ event slots and one current panel. A request has room for the extra mistake just before an emptying check. Its fixed width is
+**Processing address $i$.** Read $b=f(i)$. When $i<t$ and $c(i)=b$, retain the state. Otherwise form the new checkpoint of length $i+1$ using $c$ and $b$. For any $x<i+1$ put
 $$
- P=2+(2L+1)E+(L+2)+KL+2KL+2L.
+ B_x=\{g\in V:g(x)=F(x)\}.
 $$
-These fields hold a tag, log, threshold, panel, panel mask and values, and code mask and values. Unused fields are padded. Masks preserve the set of unfixed positions even if a list is reordered. The current input cursor and bookkeeping cost counter are external to the payload.
+Call $x$ light if it is eligible and the test accepts the constant family with value $B_x$ at threshold $M$. A point request with cutoff $z$ asks whether some light $x<z$ has been observed.
 
-Set $b=(L+1)t+2$. All queried thresholds satisfy $M\le 2^L+1$, hence $B\le 2^b$. Decode each $b$-bit coefficient by reduction modulo $B$. Every residue has a preimage. For all four query types the reply equals
+1. Ask the point request at $N$. If it fails, reject.
+2. Search the cutoffs $G(E-j)$ with indices $0,E$ and initial answers true and false. After $D$ midpoint requests the true index $j$ has a false successor. A light address lies between these consecutive grid values. By Lemma 3 it must be $x=G(E-j-1)$.
+3. Add $(x,F(x))$ to $\ell$, set $U$ to $u$ and install a circuit at the new checkpoint. The selected address may precede the current bit.
+
+After rejection the client consumes the remaining bits without further calls. At the end return the current circuit if live, and NONE otherwise. A separate length check rejects truncated and overlong raw lists.
+
+**Example.** Take a synthetic class of 64 descriptions with initial three-bit prediction strings $110,101,011$ of multiplicities $22,21,21$. All three addresses are eligible. Here $M=35$. Every minority count is at most 22 and every majority count at least 42. A circuit with prefix $11$ passes through the first two positions, while none passes through all three. At the third bit a zero agrees with that circuit but has support only 22, so an update is justified. A one would give the impossible prefix $111$, with no light address. This example exercises both outcomes of the boundary check.
+
+# 5. Proof of the search bound
+
+**Invariant.** Every solution remains in $V$. The bound $|V|\le U$ holds and the installed code $c$ matches the log and the observed prefix. For the current $t$, the test on $S(c,t)$ has passed. If $t<N$, no full solution $g$ can pass the test on $S(g,t+1)$ with this log and threshold.
+
+Initially every legal code is in $V$ and there are at most $2^L$ codes. At installation every solution satisfies the checkpoint and log. Since all dissent sets at zero are empty, failure of $P(0)$ proves impossibility. Successful installation establishes the final invariant clause by the false endpoint from Section 4. The clause continues to hold as the prefix grows, since it concerns every full solution.
+
+**Lemma 5 (progress).** If a full solution exists and processing a bit triggers the point search, there is an observed light address.
+
+**Proof.** Let $g$ be any full solution. The new checkpoint gives exactly the bits read so far, including the bit that triggered the search. There are two cases.
+
+* If $i<t$, the current prediction is wrong. Circuits $c$ and $g$ agreed before $i$. By Lemma 2, $i$ is eligible. Since labels are binary, $B_i=S_i(c,t)$. Restriction of the installed certificate makes $i$ light.
+* Suppose $i\ge t$ and there is no observed light address. Every eligible $x\le t$ has already been observed. By the acceptance implication in Lemma 4, the absence of a certificate for its support forces
+  $$
+  16|B_x|>15M>8U .
+  $$
+  As $g(x)=F(x)$, its dissent at $x$ has size $|V|-|B_x|<U/2$. All other fibers of $S(g,t+1)$ are empty. Thus $16|S_x(g,t+1)|\le15M$ simultaneously. Lemma 4 certifies the full family, contradicting the last invariant clause because $t\le i<N$.
+
+This argument includes a boundary already behind the cursor. $\square$
+
+It follows that failure to find a light address certifies rejection. When it succeeds, adjoining the selected pair replaces $V$ by exactly $B_x$. Soundness gives $|B_x|<M$, hence $|B_x|\le u$. All full solutions remain. This reasoning does not require the selected address to be new, and it is $U$ that must decrease even if the actual set stays unchanged. Reinstalling restores the invariant. At the end a live circuit is legal and agrees everywhere. This proves exactness on both positive and negative tables.
+
+**Accounting.** After $k$ recorded pairs,
 $$
- \exists p\in\{0,1\}^{F}\ \forall y\in\{0,1\}^{J}:\quad R(n,s,\mathrm{packet},p,y),
+ 2^k U^2\le 2^{2L}.
 $$
-where $F=L+KL+b(tL)r$ and $J=n+L+Lt+Ltr$. The extra $L$ bits in the universal block support the empty-fiber test. Live and final queries use the code field. The panel query uses the panel and hash fields. The count query uses just the hash fields. Unused challenges are ignored. The code in the repository gives the full verifier including all threshold branches.
+Indeed $15u\le8U$ implies $2u^2\le U^2$. A live state has at least one code in $V$, so $U\ge1$ and $k\le2L$. Each trigger either adds a pair or terminates the active computation. Including one possible terminal failure there are at most $2L+1$ triggers. Installation costs at most $I=1+(D+1)+L$. A trigger costs at most $J=1+D+I$. No further reply is needed to emit the final code. Therefore the reply count is at most $I+(2L+1)J$. Substituting $D\le2L$ and $L\ge4$ proves the two quadratic bounds. With $D=n\le L$ the same calculation gives the sharper bound.
 
-**Formal boundary.** The Lean theorems \texttt{Sparse.binaryMCSP} and \texttt{Sparse.localResources} establish Theorem 1. The sequential driver and a decision tree have equal results and reply counts. Every reached request obeys the size restrictions. The reference truth function quantifies over both finite blocks. Direct enumeration would be expensive. Section 5.2 compiles the same logical requests directly, without first serializing this intermediate packet.
+One state bit records whether the search is live. Each of $2L$ positions contains a presence bit, an address and a label. Store $U$ in $L+1$ bits, the code in $L$ and the boundary in $n+1$. This gives the stated payload. The live code itself recovers older labels when a point request needs them. The implementation never reads a previous stream position.
 
-## 5.1. A tableau for bounded computations
+# 6. One fixed language
 
-**Proposition 5 (Lean).** As an alternative to the direct compiler, the same search and reply bound hold with one total decision language over finite binary strings. Its inputs encode a negated CNF under two quantifier blocks. On the generated instances each clause has at most five literals. This finite statement gives no polynomial bound in $n+s$ on the cost of producing the instances.
+**Quantifier placement.** Membership of $g$ in $V$ checks legality and an explicit list of at most $2L+1$ examples. In a pick request the existential block supplies the candidate $c$ and a family of coefficients. A universal address checks prefix consistency of $c$ and also indexes the dissent family. This shared address ranges over the whole domain. The remaining universal bits specify the challenge in Lemma 4. The prefix condition applies only to $c$. Each competitor is tested using just the log, the addressed evaluations and the eligibility condition. In particular the counting test has no prefix-consistency subquery.
 
-Use the deterministic machine semantics of \href{https://github.com/khanukov/p-np2/tree/88f8c84eb0026a2f991640a7cc45c337ee2251c0/pnp3/Complexity/Uniform/V1}{Uniform V1} with $q$ control states, absorbing verdicts, alphabet consisting of two bits and a blank, and a clamped tape. On an input of $m$ bits and budget $B$ take $W=m+B+1$ cells. Each row records one bit per state, one per head position, and three per cell. Write $R=q+4W$. To fix any bit, impose a guarded assignment $d=f(v)$ for a unary Boolean map $f$. For each possible source bit $b$ write the clause expressing that if every guard bit is set and $v=b$, then $d=f(b)$. Each clause has at most three guard literals and two data literals. Constants use a dummy source.
+For a point request the first block supplies $x$ and the coefficients. The matrix checks the cutoff, eligibility and $x<i$ for the checkpoint length $i$. The support set depends only on $x$, so the universal address may be ignored in this request. Both formats use the same two blocks, with unused fields left free. Coefficients are decoded modulo $B$ from $(L+1)t+2$ bits each, with $t$ denoting the powering parameter of Lemma 4. Every residue occurs because $M\le2^L+1$. The decoder for each block is surjective.
 
-The initial row uses unguarded assignments. Every subsequent row has $3qW$ possible triggers indexed by the old state, head position and scanned symbol. For each trigger impose a guarded assignment for every bit of the next row. These specify the new state and head, overwrite the scanned cell, and copy all other cells. By induction every legal row equals the true row. Conversely the actual run satisfies every assignment. Thus the input determines a unique legal tableau, including all false bits. A unit clause sets the final acceptance bit. Setting it to zero includes timeouts. Absorption identifies acceptance at the deadline with acceptance by the deadline.
-
-Prepend $k$ public bits to the guess $p$ and challenge $y$, then pin the public input by $k$ unit clauses. Including input variables, the counts of variables and clauses are
+**Theorem 6 (compiled protocol).** There is one fixed language $O$ on binary strings. For every string $w$ of length $m$,
 $$
- V=m+(B+1)R,\qquad D=k+2R+B(3qW)(2R)+1.
+ w\in O\quad\Longleftrightarrow\quad
+ \exists p\in\{0,1\}^{m}\ \forall y\in\{0,1\}^{m}:
+ \operatorname{verdict}(\operatorname{run}(w,p,y))=1 .
 $$
-Let $C_0$ be this CNF with final acceptance bit zero. The oracle decides
+The matrix is a fixed deterministic word machine using exactly $m$ transitions, stack depth and vector lengths at most $m$, and integers below $2^{m+1}$. Let $A$ be the encoded request length bound in the formalization, $S$ the persistent payload size, $q$ the actual reply count and $W$ the total number of query bits written. The protocol uses $W\le qA$ bits of outgoing traffic. The channel performs exactly $2W+3q$ transitions. A single integer $e$ satisfies
 $$
-  \exists p\;\forall u,y,z\;\neg C_0(u,p,y,z),
+ Q+A+(2A+3)Q+S+n+2\le(n+s+2)^e
 $$
-where $u$ is the public input copy and $z$ the tableau. Incorrect copies and illegal tableaux cannot witness failure. The four block lengths, list lengths and literal indices are unary with a zero terminator. Each sign takes one bit. Malformed encodings give false. The verified length bound is $V+4+(D+1)+D(6+5(V+1))$. With the acceptance bit set to one, ordinary satisfiability instead expresses existence of an accepting extension.
+for all parameters.
 
-For a packet the public bits encode $n,s$ in unary followed by the packet. In this alternative construction, a separate machine for each parameter pair stores an input counter and an entire $m$-bit buffer in its control. On the blank after the input its transition table selects the value of the finite predicate. This costs $2+(m+1)2^m$ states and $m+1$ steps. The theorem \texttt{Sparse.fixedOracleMCSP} applies this construction to every actual packet. The exponential state count explains why this theorem alone does not establish Theorem 2.
+**Proof.** The compiler expands each Boolean test into a postorder stack program. It evaluates legal arrays gate by gate, tests a log by a conjunction and computes eligibility by summing the addressed bits. A modular hash is the sum of coefficients selected by a block, reduced modulo the supplied modulus. The simultaneous challenge loops over a polynomial number of copies, positions and hashes. Each loop has a fixed expansion for the parameters of the request. Structural induction proves equality on every assignment and bounds program size by sums and products of the loop bounds and the sizes of their bodies. The unused panel field in the inherited witness layout is padding and is never recovered by the client.
 
-## 5.2. Direct compilation and a fixed verifier
+The wire format starts with a one, followed by the two block lengths, instruction count and instruction numbers, each encoded in unary with a terminating zero. Argument references are bounded by the total number of input pins plus a constant. A program of size $k$ on $d$ pins therefore needs at most $1+(d+2+(k+1+k(19+d)))$ bits. Both blocks are padded to the resulting query length. Every pair of assignments to the unpadded blocks extends to padded words.
 
-**Proof of Theorem 1A.** A query starts with a one bit. It gives $F,J$, an instruction count $h$, then $h$ instruction numbers. Each integer $i$ is written as $i$ ones and a zero. The reader counts the ones in the current field. After the header, each terminating zero executes the next instruction. A missing field, a wrong tag or any extra input after the declared instructions causes rejection. Only a final singleton stack holding the Boolean true accepts. The two quantified strings are padded to the query length. Only the first $F$ and $J$ bits are accessible. Every pair of shorter assignments extends to padded strings independently.
+The reader consumes one bit at a time, executing a stack instruction at each completed opcode. It accepts only with a finished program and one true bit on the stack. Its transition function specifies the behavior on every string. Induction on the consumed bits bounds the counters, stack and cell widths, including failed parses. The final state is the deterministic fold of these transitions. Equality of compiled and logical replies on each reached request preserves the entire adaptive run. A channel starts each request, writes its bits individually, reads one answer, clears the bits individually and resumes. This gives $2m+3$ transitions per request. Summing proves the traffic and channel bounds. Polynomial closure gives the common exponent. $\square$
 
-The stack stores bits, unsigned integers and bit vectors. Instructions 0 through 18 supply constants, Boolean operations, comparison, conversion, increment, addition, remainder, list operations, a conditional selection and a gate update. Instruction $19+i$ reads bit $i$ of the concatenated active blocks. Out-of-range reads give false. Underflow clears the stack. Projection to a wrong type gives false, zero or the empty vector, respectively. A zero divisor returns the dividend. A gate update reads two earlier wires by index and appends one result to the vector if the gate is active. All operations are total. One step pushes at most one cell, extends a vector by at most one bit, and increases the maximum necessary integer width by at most one relative to the current width bound. This follows for addition by the carry bound, for remainder by comparison with the dividend and for vector conversion by its length. The sum of the active counters is at most the length read. The Lean results \texttt{readerBound} and \texttt{quantifiedMachine} apply even to malformed words.
+**Machine interpretation.** The word operations here admit ordinary polynomial bit implementations. One can store the stack as at most $m$ cells of $O(m+1)$ bits, scan it for a vector lookup, and implement addition and comparison by scans. For a nonzero divisor, compute remainder from high to low bits by doubling the residue, adjoining the next bit and subtracting the divisor if necessary. The zero-divisor convention returns the dividend. These operations give a deterministic polynomial-time matrix on every string, hence $O\in\Sigma_2^p$. A client can generate a grid entry by the recursion in Section 2 and expand the finite program templates in polynomial work per request. Even a direct construction that copies intermediate lists costs only a polynomial in their bounded lengths. Circuit evaluation and copying the bank use polynomial work per input bit. This gives polynomial work per update with oracle replies counted separately.
 
-The client constructs a Boolean expression with the actual request data as constants and the two quantified blocks as inputs. Emit its tree in postorder. By induction, execution leaves the value on top of the original stack. There are four cases in the compiler.
+## 6.1. Compatibility with the earlier binary format
 
-1. **Live.** Check the guessed circuit and evaluate it on every logged address. A gate update takes the preceding wire vector as a single operand. This prevents the expression for the preceding gates from being copied twice at each step.
-2. **Count.** Use the threshold test of Section 3. For each hash, sum the raw $b$-bit coefficients at selected positions, then take a single remainder. Reduction modulo $B$ commutes with summation, and $b+1$ bits suffice for the modulus. The cases $M=0,1$ and the override above $2^L$ are explicit.
-3. **Panel.** Check the prescribed bits and all $K$ entries. Substitute the dissent predicate for membership in the gap test. Use a separate competitor for each hash, with the same challenge address and the same panel throughout.
-4. **Final.** Check the prescribed code bits, legality and agreement with the decoder at the challenge address. Nested conditional selections implement the newest-first log scan.
+**Corollary 7 (MCSP-135).** Let $w_5=\lfloor\log_2(n+s+1)\rfloor+1$ and $L_5=2w_5+s(2+2w_5)$. The same execution can output a word accepted by the MCSP-135 parser, or report that no such word computes the input. The number of replies is at most $56L_5^2$.
 
-The theorem \texttt{programSpec} identifies the expression with the original matrix on every assignment for each bounded request. In particular the legality check is part of the expression. For the program size let $H$ be the explicit upper bound \texttt{budget} in \texttt{MatrixProgram.lean}. Writing $x=n+s+2$, we have $L,t=O(x^2)$, $r,b=O(x^4)$ and $K=O(x)$. A net costs $O(x^2)$ instructions. One membership check including possible dissent costs $O(x^4)$. The powered test uses $O((r+1)t)$ such checks and $O(rLt(b+1))$ instructions for the hashes and comparisons. The log decoder uses $O((L+1)(Kx^2+n))$. Thus $H=O(x^{12})$ suffices. These coarse powers illustrate the growth. Lean proves polynomial boundedness directly by closure under addition and multiplication, without optimizing the degree.
+**Proof.** The earlier format uses big-endian fields of width $w_5$ for the count, output and operands, and two bits for each tag. From a legal array, emit the header, then the active triples in order, then zero padding. The largest needed wire index is $n+s+1$. Induction on the number of active gates shows that parsing each new triple appends exactly the next wire value. The parser therefore returns the same bit at every address.
 
-Write $D=F+J$. Each instruction number is below $19+D$. Including the tag and all terminators gives
-$$
- A=1+(D+2)+(H+1)+H(19+D).
-$$
-Exact agreement at a reached node forces the same next branch. Induction transfers the result and count, proves the length limit at each reached node and bounds total traffic. The outer stream is a left fold on the input bits. Its cursor saturates at $2^n+1$. At end of input an outer failure indicates a wrong length, distinct from a completed run returning NONE. For the correct length the fold equals the indexed driver. The results are \texttt{shortOracleMCSP}, \texttt{stackLocal}, \texttt{streamExact} and \texttt{lengthError}. $\square$
+Conversely, a successful parse at address zero gives a count at most $s$, legal references relative to the current wire length at every step, the zero second operand of each NOT gate, zero padding and a valid output index. Read those fields into an array and set unused slots to zero. The length before gate $j$ is $n+2+j$, independently of input values. Inducting on the remaining triples gives agreement at every address. Hence the two formats agree on nonexistence too. Finally $w\le w_5+1$ implies $L\le2L_5$. Apply Theorem 1 and observe that conversion uses no oracle. $\square$
 
-## 5.3. Simulation and completeness
+**Formal scope.** Theorems 1 and 6 and Corollary 7 are checked in Lean 4 in their stated query and bounded word models. The entry points are \texttt{Sparse.quadraticMCSP} and \texttt{Sparse.jointMCSP135}. The prefix, malformed-input and local bounds are in \texttt{jointPrefix} and the \texttt{Horizon} namespace. The machine interpretation in Section 6 is an implementation argument on paper. The formal channel clock excludes constructing the query and the work inside the oracle. No single-tape simulation theorem or efficient implementation of the quantified truth function is claimed.
 
-**Proof of Theorem 2.** For membership in $\Sigma_2^p$, the two blocks have linear length. The deterministic matrix on $u$ bits uses $O((u+1)^2)$ bits for its stack and counters. A fixed machine simulates each transition by polynomially many scans. It can copy or select a vector, compare integers and perform binary addition directly. For nonzero remainder, scan the dividend from the most significant bit, doubling the running residue and adding the next bit, then subtract the divisor once if necessary. Prefix residues stay below the divisor. This gives polynomial time also on malformed inputs.
+# 7. Context and limitations
 
-For hardness start with any uniform polynomial-time matrix on a public word and two polynomially bounded blocks, padded to fixed lengths. Use Section 5.1 with a constant number of states and a polynomial clock. Rearrange the inputs so the single challenge block supplies $u,y,z$ and the guess block supplies $p$. Compile $\neg C_0$ with a disjunction of signed tests per clause, a conjunction over clauses and one negation. Each literal uses at most three instructions and its disjunction step one more. A width-five clause therefore takes at most 21 instructions including the false initializer. With $D_0$ clauses, the whole expression uses at most $2+22D_0$ instructions. The theorem \texttt{uniformToStack} proves equivalence and a serialized length bound for every matrix in the Uniform V1 model. Enumerating the tableau rows, triggers and indices, then emitting these instructions, takes polynomial time. This establishes many-one hardness on the same language used for search.
+The halving principle and isolation by hashing are classical [1, 3, 4, 7]. Bshouty et al. [2] study exact learning with an equivalence teacher, including deterministic third-level assistance. Kakade and Kalai [8, Theorem 2] give a proper randomized prediction rule for realizable transductive learning and analyze its expected number of mistakes. Our procedure uses the fixed address order and allows rejection. A switch can also occur after a correct prediction, so a mistake bound alone would not justify the query count.
 
-For the client, use arrays for codes and masks, and bounded counters for bisection and prefix selection. At most $2L+1$ event slots are needed even while testing an update. A vote needs $K$ evaluations of a size-$s$ net. Input addresses, tuple coordinates and argument projections are generated by bounded index loops. Compute $B$ by $t$ multiplications with polynomial bit lengths. Generate the tree of Section 5.2 by these loops, count its instructions and write the header and postorder code. This takes polynomial time and space per question. The number of questions at any single update is polynomial. One may simulate the arrays by sweeps of a work tape, pausing the input while processing one bit. The cursor and final end check take polynomial time per bit. The resulting ordinary cost is $N\,\mathrm{poly}(n+s)$. This argument concerns a uniform implementation. The Lean bounds on communication and verifier transitions do not measure the tape cost of constructing or running the program. $\square$
+McKay, Murray and Williams [5, Algorithm 1] already maintain a prefix circuit for search-MCSP. Their algorithm schedules a merge for each block of about $s\log s$ bits and gives tight control of space and query length, also for oracle circuits. See also [6]. The comparison here concerns the number of one-bit answers over an entire stream of ordinary circuit values. The bound does not imply optimality, a faster ordinary implementation, or a complexity-class separation.
 
-# 6. Conditional time consequence
+**Project history.** [MCSP-135](https://github.com/khanukov/mcsp135/tree/cfea631fa8d1915dbd66a4690eb8c3dd9789b9af) searches for a small simultaneous isolation range and verifies a bit channel. [MCSP-136 v0.4.1](https://github.com/khanukov/mcsp136/tree/8218e9322c06a885b7e61f9ea330768c049b00e5) develops modular isolation and a query compiler. Both recover panels and give $O(nL^2)$ decisions for $1\le n\le s$, with different encoding conventions. [MCSP-138](https://github.com/khanukov/mcsp138/tree/976f1e97407d9860159b93a4d2be745fcdbe5b9e) gives quadratic third-level decisions deterministically or quadratic second-level decisions in expectation. Here a certified prefix boundary and a separate search for one observed example achieve the deterministic second-level bound. The sparse grid removes the remaining address-length cost. The comparison is to these specified algorithms. Priority over all possible formulations is open to review.
 
-Let $h=\lceil\sqrt n\rceil$, $s=2^h$ (handle finitely many cases with $s<n$ by the same encoding). Suppose the fixed oracle language has a uniform deterministic solver in time $2^{o((\log_2 u)^2)}$ on length $u$. Both the number and maximum length of calls are $2^{O(h)}$. Taking a maximum over shorter lengths preserves the bound $2^{o(n)}$ by separating the finitely many lengths below any fixed cutoff. Simulating each solver independently with polynomial overhead and multiplying by the call count still costs $2^{o(n)}$. Ordinary work costs $N2^{O(h)}$.
+**An instance of the bounds.** For $n=s=32$ the MCSP-136 code has $L=686$ bits. With $K=256(n+1)+1$ the previous guarantee was $(2L+1)(1+L+KL)+1+L=7{,}958{,}871{,}160$ replies. The new expression with $D=32$ gives $1{,}034{,}589$. These are upper bounds on replies. Program size can be large, so the comparison cannot be interpreted as a measurement of running time.
 
-For an initially blank work tape and separate one-way input with no length advice, copy the input on one track. Maintain a binary length counter beside the advancing head on another track, shifting it one cell per bit in logarithmic time. Check the resulting length is a power of two and recover $n$. Return left carrying the parameters. During replay keep the compact ordinary workspace anchored at the current symbol on separate tracks. Move that workspace one cell right after each symbol by a right-to-left copy and a return sweep. During solver calls freeze the anchor, preserve ordinary tracks and use fresh tracks to its right with a marked high-water position. Encode simulated two-way tapes by folding at their origins. Standard sweeps through at most polynomially many visited cells per simulated step, followed by clearing to the marked boundary and returning, cost polynomial in query length plus solver time. The input track is never altered. This proves the same time bound for this specific one-work-tape model with unrestricted space. A single tape initially containing the input also suffices by first counting on a separate track. This extension loses the compact space bound.
+\newpage
 
-**Conditional corollary.** Suppose SAT has a deterministic uniform algorithm taking $2^{O((\log u)^\alpha)}$ time for fixed $1\le\alpha<\sqrt{2}$. Then at this threshold the search can be performed deterministically in time $N2^{n^{2/3}}$ for all sufficiently large $n$, in the stated model with unrestricted workspace.
+# Reproducing the proof
 
-**Argument.** Fix a rational $\beta=a/b$ with $\alpha<\beta<\sqrt2$. Guess the first padded block. A violating second block is an NP witness, since the reader for the matrix has a polynomial tape simulation. Construct the accepting tableau of Section 5.1 for this violation test, fixing the public input and the guess. Negate the answer of the SAT solver on that polynomial-size CNF. This gives a deterministic test of a proposed guess, with a uniform clock $2^{O((\log u)^\beta)}$. One can round the logarithm up and take an integer $b$-th root of its $a$-th power to specify a constructible upper clock.
+Use Lean 4.19.0 with the pinned mathlib revision in the [repository](https://github.com/khanukov/mcsp136). Run \texttt{bash verify.sh} to build, audit axiom dependencies, replay the project declarations in the Lean kernel and run regressions. Run \texttt{lake env lean Inspect.lean} to display the quantified statements and their dependencies.
 
-The remaining existential choice of the guess now reduces to SAT by a second accepting tableau for the deterministic test, leaving the guess free. Both the construction time and the length are polynomial in the inner clock, hence bounded by a function $T(u)=2^{O((\log u)^\beta)}$. Choose a nondecreasing bound $U(v)=2^{O((\log v)^\beta)}$ covering a SAT call of any length up to $v$ and the polynomial overheads. Enlarge the two bounds to cover small lengths and the cost of writing the formulas as well. The resulting cost per query is bounded by $U(T(u))=2^{O((\log u)^{\beta^2})}$. Since $\beta^2<2$, the simulation above applies and $O(\sqrt n)<n^{2/3}$ eventually. An exclusion of this search time would therefore rule out all these SAT algorithms. We prove no such exclusion. $\square$
+| Result | Main Lean declarations |
+|:---|:---|
+| First disagreement and short search | \texttt{circuitSeparated}, \texttt{gridHit}, \texttt{adjacentCell} |
+| Simultaneous test | \texttt{small\_accept}, \texttt{small\_sound}, \texttt{restrictSmall} |
+| Progress and rejection | \texttt{missed}, \texttt{crossed}, \texttt{mustFind} |
+| Reply count | \texttt{scanSpec}, \texttt{queryBound}, \texttt{quadratic} |
+| Compiled questions and fixed verifier | \texttt{wireSpec}, \texttt{twoBlocks}, \texttt{channel} |
+| Main theorem and compatibility | \texttt{quadraticMCSP}, \texttt{jointMCSP135} |
 
-**Verified arithmetic.** Let $\ell(u)=1+\lfloor\log_2 u\rfloor$ for $u>0$ and $\ell(0)=1$. In Lean a clock of type $(a,b)$ satisfies $\ell(T(u))^b\le C\ell(u)^a$ at every length for one constant $C$. Composition multiplies exponents. For any such $T,U$, any $e$ and positive $b$ with $a^2<2b^2$, \texttt{twoClockBound} proves that eventually, uniformly over tables, some integer $r$ with $r^3\le n^2$ satisfies
-$$
- N(n+s+2)^e+\sum_{w\ \mathrm{queried}}U(T(|w|))\le N2^r.
-$$
-The sum includes repetitions along the actual adaptive path. The arithmetic needs no monotonicity. The proof bounds all the shorter lengths at once. For any fixed power, the logarithm of that power of the total query cost is $o(n)$, since the input lengths have logarithm $O(\sqrt n)$ and $a^2/b^2<2$. The separate result \texttt{planTime} formalizes this bound in integer form. The file \texttt{TwoSAT.lean} verifies the inner logical reduction for a negated CNF and the outer tableau given a bounded test. Realizing these clocks from a SAT algorithm and costing the tape simulations are paper arguments.
-
-# 7. Prior work and interpretation
-
-The proof combines halving, Sipser-style isolation and approximate counting. The modular calculation and the integer weight argument are included to make every counting step explicit. A separate Lean development, [CSLib Frontier, Approximate Counting](https://www.cslib.io/cslib-frontier/CslibFrontier/Probability/ApproximateCounting.html), formalizes a probabilistic Stockmeyer estimator. Our test instead gives a total binary predicate with a simultaneous guarantee over a family of fibers. No priority claim is made for hashing or for the general idea of a finite verification.
-
-Bshouty et al. study realizable learning via equivalence queries using randomized NP assistance or deterministic third-level assistance. Shaltiel and Umans derive deterministic NP-assisted learning under a circuit hardness assumption. Our panel construction places the supplied bits and an isolation certificate in one existential block. Streaming adds an independent issue because a negative table may still agree with a sequence of predictors. The final check resolves it.
-
-McKay, Murray and Williams (MMW), Algorithm 1, split the stream into blocks of length about $s\log s$. Each merge replaces a prefix description by one consistent with that prefix and the next block. Thus the scheduled number of merges is of order $N/(s\log s)$ when blocks fit, rounding up and padding the last block as needed. Even a second-level query can request a consistent extension by guessing a code and universally checking addresses, with prefix search for output. The distinction here is the number of expensive phases. MMW have tighter space and query length and treat oracle circuits. Our decision count is advantageous when $nL^2=o(N/(s\log s))$, including the specialization above. It gives no general speedup in ordinary work. The comparison is to a particular algorithm, with no lower bound on alternatives.
-
-**Overlap within the project.** [MCSP-135, version 0.3.0](https://github.com/khanukov/mcsp135/tree/cfea631fa8d1915dbd66a4690eb8c3dd9789b9af) already gives deterministic one-pass search with $O(nL^2)$ second-level decisions for $s\ge n\ge1$. It minimizes the range of a binary matrix hash on powered dissent sets. The present route estimates the surviving population with a total gap test and then uses modular isolation to certify a $16/25$ shrink factor. This yields the $2L$ nonempty-update bound in our encoding. Length conventions differ. We make no claim of a new asymptotic bound over MCSP-135. The verified compiler and the use of one bounded reader for all inputs are central to this companion.
-
-[MCSP-138, version 0.3.0](https://github.com/khanukov/mcsp138/tree/7b6f5514df04e518fbc7a5056f1b5394cb3c1c60) keeps a single prefix-consistent circuit. It obtains $O(L^2)$ third-level decisions deterministically and expected $O(L^2)$ second-level decisions with randomization. Our predictor may be outside the target class. Its final successful output is a legal circuit.
+The proof files include the earlier panel construction and separate conditional applications. The joint theorems take no algorithmic assumptions from those applications. The proof map in the repository records the source provenance and the role of each test.
 
 **References**
 
@@ -208,7 +224,7 @@ McKay, Murray and Williams (MMW), Algorithm 1, split the stream into blocks of l
 5. D. M. McKay, C. D. Murray and R. R. Williams. [Weak Lower Bounds on Resource-Bounded Compression Imply Strong Separations of Complexity Classes](https://doi.org/10.1145/3313276.3316396). STOC 2019, Theorems 1.2 and 4.1.
 6. M. Cheraghchi, S. Hirahara, D. Myrisiotis and Y. Yoshida. [One-Tape Turing Machine and Branching Program Lower Bounds for MCSP](https://doi.org/10.4230/LIPIcs.STACS.2021.23). STACS 2021. See also [ECCC revision](https://eccc.weizmann.ac.il/report/2020/103/revision/1/), Lemmas 9 and 16.
 7. M. Sipser. A Complexity Theoretic Approach to Randomness. STOC 1983, 330–335.
-8. R. Shaltiel and C. Umans. [Pseudorandomness for Approximate Counting and Sampling](https://doi.org/10.1007/s00037-007-0218-9). Computational Complexity 15 (2006), 298–341.
+8. S. Kakade and A. T. Kalai. [From Batch to Transductive Online Learning](https://proceedings.neurips.cc/paper_files/paper/2005/file/17693c91d9204b7a7646284bb3adb603-Paper.pdf). NeurIPS 18, 2005, Section 3.
 
 **Author and AI disclosure.** Dmitry Khanukov is the sole author. He used OpenAI GPT-6.3 Astra for proof development, Lean 4 formalization, test design and manuscript preparation. The author takes responsibility for the work. This preprint has not been peer reviewed.
 

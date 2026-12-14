@@ -1,3 +1,5 @@
+import Proof136.Bridge135
+import Proof136.OnePass
 import Proof136.FormulaProgram
 import Proof136.Rates
 import Proof136.StackBounds
@@ -367,4 +369,101 @@ theorem twoClockBound {a b : ℕ} (hb : 0 < b) (gap : a*a < 2*(b*b))
   rw [pow_one] at res
   obtain ⟨r,rh,c⟩ := q n (by omega)
   exact ⟨r,rh,(Nat.add_le_add_left res _).trans c⟩
+
+/-- A proper hypothesis encodes every bit already consumed. A rejecting
+    state rules out a circuit even for the given completion of the prefix. -/
+theorem jointPrefix (n s : ℕ) (tab : Table n) (i : ℕ) (hi : i ≤ 2^n) :
+    let C := circuits n s
+    let L := codeLen n s
+    let r := Horizon.prefixState n s tab i
+    let B := Horizon.register n L
+    B.get (B.put r.1) = r.1 ∧ r.2 ≤ Horizon.total n L ∧
+    (∀ a, r.1 = some a → a.log.length ≤ 2*L ∧ C.valid a.code = true ∧
+      ∀ x : Addr n, x.val < i → C.eval a.code x = tab x) ∧
+    (r.1 = none → IsCircuitAnswer s tab none) := by
+  obtain ⟨h,b,_⟩ := Horizon.prefixFacts n s tab i hi
+  refine ⟨Horizon.storeExact _ _ h,b,?_,?_⟩
+  · intro a ha
+    rw [ha] at h
+    change Horizon.Live _ _ _ a at h
+    exact ⟨Horizon.depth _ _ h,((Bool.and_eq_true _ _).mp h.member).1,h.exactPast⟩
+  · intro r
+    rw [r] at h
+    rintro ⟨g,hg,e⟩
+    apply h
+    refine ⟨pack n s g,?_⟩
+    simp only [Solves,circuits,coverage g hg]
+    exact ⟨hg,e⟩
+
+/-- Joint MCSP-135/136 theorem. The word machine is fixed for all input
+    lengths and all circuits. The raw input fold uses only the stored bank,
+    a cursor and an observational reply counter between input bits. -/
+theorem quadraticMCSP :
+    (∀ w : List Bool, Stack.fixedLanguage w = true ↔
+      ∃ p : Word w.length, ∀ y : Word w.length,
+        let z := w.foldl (Stack.transition p y) Stack.Reader.start
+        Stack.Run p y w z w.length ∧ Stack.readerSafe w.length z ∧ Stack.verdict z = true) ∧
+    ∃ e : ℕ, ∀ n s (tab : Table n),
+      let L := codeLen n s
+      let Q := Horizon.total n L
+      let A := Horizon.bitsLimit n s
+      let O := Stack.fixedLanguage
+      let P := Horizon.scan (circuits n s) tab (2^n)
+      let r := Horizon.prefixState n s tab (2^n)
+      let W := Horizon.traffic O P
+      Horizon.execute n s O (List.ofFn tab) = some (Horizon.answer r.1,r.2) ∧
+      IsCircuitAnswer s tab (Horizon.answer r.1) ∧
+      r.2 ≤ Q ∧ Q ≤ 10*L^2+14*L+5 ∧ Q ≤ 14*L^2 ∧
+      Horizon.SafePath O P ∧ W ≤ r.2*A ∧
+      Horizon.Trace O (.ready P) (2*W+3*r.2) r.2 (.ready (.done r.1)) ∧
+      Q + A + (2*A+3)*Q + Horizon.payload n L + n + 2 ≤ (n+s+2)^e := by
+  obtain ⟨e,hp⟩ := Horizon.jointPoly
+  refine ⟨Horizon.twoBlocks,e,?_⟩
+  intro n s tab
+  obtain ⟨h,b,o⟩ := Horizon.prefixFacts n s tab (2^n) le_rfl
+  obtain ⟨t,trace⟩ := Horizon.channel Stack.fixedLanguage _ o
+  refine ⟨Horizon.rawStream n s tab,?_,b,Horizon.queryBound n _,
+    Horizon.quadratic _ _ (Horizon.minCode n s),o,t,trace,hp n s⟩
+  have ok := Horizon.exactResult _ _ h
+  generalize he : Horizon.answer (Horizon.prefixState n s tab (2^n)).1 = a at ok ⊢
+  cases a with
+  | some w => exact ok
+  | none =>
+    rintro ⟨g,hg,v⟩
+    apply ok
+    refine ⟨pack n s g,?_⟩
+    simp only [Solves,circuits,coverage g hg]
+    exact ⟨hg,v⟩
+
+
+/-- Same calls, same raw stream and an answer checked by the MCSP-135 parser.
+    This includes both directions of agreement on existence of a circuit. -/
+theorem jointMCSP135 (n s : ℕ) (tab : Table n) :
+    let L₅ := Format135.size n s
+    let L₆ := codeLen n s
+    let O := Stack.fixedLanguage
+    let run := Horizon.execute n s O (List.ofFn tab)
+    (∃ a q, run = some (a,q) ∧ IsCircuitAnswer s tab a ∧
+      Format135.run135 n s O (List.ofFn tab) =
+        some (a.map (Format135.exportCode n s),q) ∧
+      Format135.Correct135 s tab (a.map (Format135.exportCode n s)) ∧
+      q ≤ 14*L₆^2 ∧ q ≤ 56*L₅^2) ∧
+    ((∃ c, Format135.Realizes s tab c) ↔
+        ∃ g : Net s, legal n g = true ∧ ∀ x, computes g x = tab x) := by
+  obtain ⟨_,h⟩ := quadraticMCSP.2
+  obtain ⟨r,a,b,_,q,_⟩ := h n s tab
+  refine ⟨⟨_,_,r,a,?_,?_,b.trans q,b.trans (Format135.queryLimit n s)⟩,?_⟩
+  · rw [Format135.run135,r]; rfl
+  · generalize he : Horizon.answer (Horizon.prefixState n s tab (2^n)).1 = ans at a ⊢
+    cases ans with
+    | some w => exact Format135.forward (parse n s w) a.1 tab a.2
+    | none =>
+      rintro ⟨c,hc⟩
+      exact a (Format135.backward c tab hc)
+  · constructor
+    · rintro ⟨c,hc⟩
+      exact Format135.backward c tab hc
+    · rintro ⟨g,valid,e⟩
+      exact ⟨Format135.serialize n g,(Format135.forward g valid tab e).2⟩
+
 end Sparse

@@ -8,3 +8,4 @@ lake env lean Smoke.lean
 python3 isolation_tests.py
 python3 tests.py
 python3 historical.py
+python3 horizon_tests.py

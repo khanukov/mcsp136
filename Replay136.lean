@@ -17,7 +17,10 @@ def main : IO Unit := do
     `Proof136.Stack, `Proof136.Reader, `Proof136.Terms, `Proof136.NetProgram, `Proof136.PanelProgram,
     `Proof136.HashProgram, `Proof136.MatrixProgram, `Proof136.ShortOracle, `Proof136.FormulaProgram,
     `Proof136.StackBounds,
-    `Proof136.Polynomial, `Proof136.Rates, `Proof136]
+    `Proof136.Polynomial, `Proof136.Rates, `Proof136.Grid, `Proof136.SparseInputs,
+    `Proof136.Horizon, `Proof136.Boundary, `Proof136.Client, `Proof136.HorizonGame,
+    `Proof136.HorizonProgram, `Proof136.Register, `Proof136.Channel, `Proof136.OnePass,
+    `Proof136.Format135, `Proof136.Bridge135, `Proof136]
   let mut cs : Std.HashMap Name ConstantInfo := {}
   -- Replay in dependency order. Each file has its own private-name scope.
   -- Preserve every checked declaration and reset only elaborator bookkeeping
@@ -36,7 +39,21 @@ def main : IO Unit := do
     `Sparse.Tableau.outerReduction, `Sparse.Tableau.compileSpec, `Sparse.Tableau.questionRoundTrip, `Sparse.uniformOracleMCSP,
     `Sparse.Stack.uniformToStack, `Sparse.Stack.quantifiedMachine, `Sparse.Stack.programSpec, `Sparse.Stack.execCode, `Sparse.Stack.stackBound,
     `Sparse.Stack.lengthPoly, `Sparse.shortOracleMCSP, `Sparse.stackLocal, `Sparse.streamExact,
-    `Sparse.lengthError, `Sparse.Rates.planTime, `Sparse.twoClockBound] do
+    `Sparse.lengthError, `Sparse.Rates.planTime, `Sparse.twoClockBound,
+    `Sparse.jointMCSP135, `Sparse.Format135.compileBack, `Sparse.Format135.encodedValue,
+    `Sparse.quadraticMCSP, `Sparse.Horizon.twoBlocks, `Sparse.Horizon.initialBound,
+    `Sparse.jointPrefix,
+    `Sparse.Horizon.circuitSeparated,
+    `Sparse.Horizon.wireSpec,
+    `Sparse.Horizon.malformed,
+    `Sparse.Horizon.localBound,
+    `Sparse.Horizon.channel,
+    `Sparse.Horizon.mustFind,
+    `Sparse.Horizon.queryBound,
+    `Sparse.Horizon.rawStream,
+    `Sparse.Horizon.prefixStream,
+    `Sparse.Horizon.gridHit,
+    `Sparse.Horizon.persistentBits] do
     unless !env.contains n && (checked.toKernelEnv.find? n).isSome do throw (IO.userError "missing target")
   -- Audit every replayed theorem, including private and generated helpers.
   let mut seen : CollectAxioms.State := {}

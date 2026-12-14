@@ -1,5 +1,40 @@
 import Proof136
 
+#check Sparse.jointMCSP135
+#print axioms Sparse.jointMCSP135
+#check Sparse.Format135.encodedValue
+#check Sparse.Format135.compileBack
+
+#check Sparse.Horizon.twoBlocks
+#check Sparse.Horizon.initialBound
+
+#check Sparse.quadraticMCSP
+#print axioms Sparse.quadraticMCSP
+#check Sparse.jointPrefix
+#print axioms Sparse.jointPrefix
+#check Sparse.Horizon.circuitSeparated
+#print axioms Sparse.Horizon.circuitSeparated
+#check Sparse.Horizon.wireSpec
+#print axioms Sparse.Horizon.wireSpec
+#check Sparse.Horizon.malformed
+#print axioms Sparse.Horizon.malformed
+#check Sparse.Horizon.localBound
+#print axioms Sparse.Horizon.localBound
+#check Sparse.Horizon.channel
+#print axioms Sparse.Horizon.channel
+#check Sparse.Horizon.mustFind
+#print axioms Sparse.Horizon.mustFind
+#check Sparse.Horizon.queryBound
+#print axioms Sparse.Horizon.queryBound
+#check Sparse.Horizon.rawStream
+#print axioms Sparse.Horizon.rawStream
+#check Sparse.Horizon.prefixStream
+#print axioms Sparse.Horizon.prefixStream
+#check Sparse.Horizon.gridHit
+#print axioms Sparse.Horizon.gridHit
+#check Sparse.Horizon.persistentBits
+#print axioms Sparse.Horizon.persistentBits
+
 #check Sparse.binaryMCSP
 #check Sparse.localResources
 #print axioms Sparse.binaryMCSP

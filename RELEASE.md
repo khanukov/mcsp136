@@ -1,14 +1,14 @@
-# MCSP-136 · Publication files · 0.4.1
+# MCSP-135 and MCSP-136 · Publication files · 0.5.0
 
-Dmitry Khanukov is the sole author. Version 0.4.1 adds the author byline, disclosure of AI assistance, licenses and citation files. The proof and the reference log are unchanged from [0.4.0](https://github.com/khanukov/mcsp136/tree/8cfbcdf478751851b9834b9e14499dd1cfdce04d).
+The combined result supersedes the panel query bound in [version 0.4.1](https://github.com/khanukov/mcsp136/tree/8218e9322c06a885b7e61f9ea330768c049b00e5). The same run can return the earlier [MCSP-135](https://github.com/khanukov/mcsp135/tree/cfea631fa8d1915dbd66a4690eb8c3dd9789b9af) format. The [proof map](AUDIT.md) distinguishes the new results from the older applications.
 
 ## Preprint
 
 | Field | Value |
 |---|---|
-| Title | One-pass circuit search with few second-level oracle calls |
+| Title | Deterministic one-pass circuit search with a quadratic number of second-level queries |
 | Creator | Khanukov, Dmitry |
-| Version | 0.4.1 |
+| Version | 0.5.0 |
 | Resource type | Publication / Preprint |
 | Language | English |
 | Manuscript date | 14 December 2026 |
@@ -18,7 +18,7 @@ Dmitry Khanukov is the sole author. Version 0.4.1 adds the author byline, disclo
 
 ### Description
 
-A deterministic one-pass protocol finds a circuit with at most s gates for an n-variable truth table or reports that none exists. For L-bit circuit descriptions it uses at most 2L successful mistake updates. A family of modular subset-sum hashes certifies simultaneous bounds on all dissent sets. A compiler turns each adaptive question into a program for a single binary oracle. The Lean 4 development verifies exact search, polynomial bounds on communication and persistent memory, and a fixed word verifier taking one transition per query bit after two blocks are quantified. It also checks a quantified reduction and the arithmetic of a conditional SAT consequence. Tape simulation and the uniform implementation costs of the streaming client are analyzed on paper. This companion to MCSP-135 gives a different proof of the same asymptotic decision bound.
+A deterministic one-pass algorithm reads the truth table of a Boolean function and returns a circuit of at most s gates, or certifies that none exists. With L-bit circuit descriptions it uses at most 10L² + 14L + 5 one-bit replies from one fixed second-level oracle. This holds even for n larger than L. The algorithm selects a prefix-consistent circuit, certifies how long it can be used and extracts an observed bit with small support whenever progress is needed. A sparse address grid bounds both searches. The Lean 4 proof checks exact search on all inputs, compatibility with the MCSP-135 parser, the query bound, polynomial communication, the persistent register and a fixed bounded word verifier. The conventional tape simulation is discussed in the paper.
 
 ### Author and AI disclosure
 

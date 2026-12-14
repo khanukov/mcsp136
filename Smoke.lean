@@ -57,3 +57,44 @@ def atAnd (x y : Bool) : Bool :=
 #guard !(atAnd true false)
 #guard !(atAnd false true)
 #guard !(atAnd false false)
+
+-- The sparse grid is used when even one full address costs more than L replies.
+open Sparse.Horizon
+#guard extent 0 4 == 1
+#guard grid 0 4 0 == 0
+#guard grid 0 4 1 == 1
+#guard grid 0 4 2 == 2
+#guard depthBits 32 (Sparse.codeLen 32 0) == 24
+#guard quota 32 (Sparse.codeLen 32 0) == 4
+#guard grid 32 12 (1*64^3) == 1
+#guard grid 32 12 (6*64^3+3*64^2+2*64+1) == 39
+#guard grid 32 12 (33*64^3) == 2^32
+#guard shrink 0 == 0
+#guard shrink 1 == 0
+#guard shrink 15 == 8
+#guard total 0 4 == 69
+#guard total 32 12 == 1613
+def checkWeight (x : Sparse.Word 8) :=
+  runBit Fin.elim0 (code (lightBits 4 (fixed (d:=0) x)))
+#guard checkWeight ![true,false,false,false,false,false,false,true]
+#guard !(checkWeight ![true,false,true,false,false,false,false,true])
+-- Exercise install and the dead-state drain with a stub at the logical
+-- request boundary, without materializing the full serialized game.
+#guard (Sparse.play (fun _ => false) (Sparse.Horizon.install (blank 0 4))).2 == 1
+#guard (Sparse.play (fun _ => false) (Sparse.Horizon.update (Sparse.circuits 0 0) ⟨0,by decide⟩ true none)).2 == 0
+#guard (Sparse.play (fun _ => false) (Sparse.Horizon.install (blank 0 4))).1.isNone
+
+-- Round-trip the same AND gate through MCSP-135's original big-endian parser.
+def oldAnd := Sparse.Format135.exportCode 2 1 andCode
+#guard oldAnd.length == Sparse.Format135.size 2 1
+#guard Sparse.Format135.parse 2 1 oldAnd 0 == some false
+#guard Sparse.Format135.parse 2 1 oldAnd 1 == some false
+#guard Sparse.Format135.parse 2 1 oldAnd 2 == some false
+#guard Sparse.Format135.parse 2 1 oldAnd 3 == some true
+#guard Sparse.Format135.parse 2 1 (false :: oldAnd) 3 == none
+#guard Sparse.Format135.parse 2 1 (oldAnd.take (oldAnd.length - 1)) 3 == none
+
+-- Published comparison, using the common MCSP-136 description length.
+#guard Sparse.codeLen 32 32 == 686
+#guard Sparse.callLimit 32 32 == 7958871160
+#guard total 32 (Sparse.codeLen 32 32) == 1034589

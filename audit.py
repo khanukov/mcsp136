@@ -19,7 +19,21 @@ targets = {"Sparse.binaryMCSP", "Sparse.localResources", "Sparse.fixedOracleMCSP
            "Sparse.shortOracleMCSP", "Sparse.stackLocal", "Sparse.streamExact", "Sparse.lengthError",
            "Sparse.Stack.quantifiedMachine", "Sparse.Stack.uniformToStack",
            "Sparse.Stack.programSpec", "Sparse.Stack.execCode", "Sparse.Stack.lengthPoly",
-           "Sparse.Stack.stackBound", "Sparse.twoClockBound", "Sparse.Rates.planTime"}
+           "Sparse.Stack.stackBound", "Sparse.twoClockBound", "Sparse.Rates.planTime",
+           "Sparse.jointMCSP135", "Sparse.Format135.compileBack", "Sparse.Format135.encodedValue",
+           "Sparse.quadraticMCSP", "Sparse.Horizon.twoBlocks", "Sparse.Horizon.initialBound",
+           "Sparse.jointPrefix",
+           "Sparse.Horizon.circuitSeparated",
+           "Sparse.Horizon.wireSpec",
+           "Sparse.Horizon.malformed",
+           "Sparse.Horizon.localBound",
+           "Sparse.Horizon.channel",
+           "Sparse.Horizon.mustFind",
+           "Sparse.Horizon.queryBound",
+           "Sparse.Horizon.rawStream",
+           "Sparse.Horizon.prefixStream",
+           "Sparse.Horizon.gridHit",
+           "Sparse.Horizon.persistentBits"}
 if not targets <= set(names) or len(set(names)) != len(names):
     raise SystemExit("Main theorem missing or duplicate declarations")
 expected_modules = {"Core136", "Proof136"} | {"Proof136." + p.stem for p in Path("Proof136").glob("*.lean")}
