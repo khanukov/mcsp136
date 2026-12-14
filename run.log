@@ -1,0 +1,26 @@
+✔ [2/3] Built Core136
+Build completed successfully.
+'MCSP.bracket' depends on axioms: [propext, Quot.sound]
+'MCSP.estimate' depends on axioms: [propext, Quot.sound]
+'MCSP.margins' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MCSP.powerGap' does not depend on any axioms
+'MCSP.budget' depends on axioms: [propext, Quot.sound]
+'MCSP.fresh' depends on axioms: [propext]
+'MCSP.nextBit' depends on axioms: [propext, Quot.sound]
+'MCSP.clockEq' depends on axioms: [propext]
+'MCSP.pastRun' depends on axioms: [propext, Quot.sound]
+'MCSP.replay' depends on axioms: [propext, Quot.sound]
+'MCSP.exactSearch' depends on axioms: [propext, Quot.sound]
+'MCSP.survives' depends on axioms: [propext]
+'MCSP.extendPath' does not depend on any axioms
+'MCSP.traceBound' depends on axioms: [propext, Quot.sound]
+'MCSP.logBound' depends on axioms: [propext, Quot.sound]
+'MCSP.recover' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MCSP.listExists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MCSP.certified' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MCSP.mergeBlocks' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MCSP.keepsPrefix' depends on axioms: [propext, Quot.sound]
+'MCSP.emptyReject' depends on axioms: [propext, Quot.sound]
+'MCSP.callsBound' depends on axioms: [propext, Quot.sound]
+{'hash_checks': 804, 'scale_checks': 1023, 'shift_large': 15, 'shift_small': 43, 'margin_checks': 35466}
+526336 {'yes': 31056, 'empty': 64028, 'final_no': 15060}

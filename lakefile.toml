@@ -1,0 +1,4 @@
+name = "mcsp136"
+defaultTargets = ["Core136"]
+[[lean_lib]]
+name = "Core136"
