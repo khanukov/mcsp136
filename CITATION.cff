@@ -2,27 +2,27 @@ cff-version: 1.2.0
 message: >-
   Cite this version for the Lean formalization. For the mathematical
   result, please cite the accompanying preprint listed in CITATION.bib.
-title: "Deterministic one-pass circuit search with a quadratic number of second-level queries — Lean 4 formalization"
+title: "Proper learning with first counterexamples and one-pass circuit search — Lean 4 formalization"
 type: software
 authors:
   - family-names: Khanukov
     given-names: Dmitry
-version: "0.5.0"
+version: "0.6.0"
 date-released: "2026-12-14"
 license: MIT
 repository-code: "https://github.com/khanukov/mcsp136"
 abstract: >-
-  A deterministic one-pass algorithm for exact circuit search uses at most
-  10L² + 14L + 5 one-bit replies from a fixed second-level language for
-  L-bit codes. Lean checks the bound on all inputs, the two circuit
-  formats, the binary compiler, communication and the word verifier.
-  The paper discusses the tape simulation.
-  The original code is MIT-licensed. The documentation and paper use
-  CC BY 4.0. Two Uniform V1 imports retain Apache-2.0.
+  A deterministic proper learner uses at most 2L + 1 first-counterexample
+  queries and O(L²) auxiliary replies. The Lean proofs include a simulation
+  of arbitrary proposals, a matching teacher bound in a circuit size range,
+  one-pass search-MCSP, a lower bound for this streaming algorithm and a
+  compact two-block predicate. The ordinary bit-time analysis is in the paper.
+  Original software uses MIT, the paper and documentation use CC BY 4.0,
+  and two upstream modules retain Apache-2.0.
 keywords:
-  - Minimum Circuit Size Problem
-  - circuit complexity
   - exact learning
+  - equivalence queries
+  - Minimum Circuit Size Problem
   - streaming algorithms
   - polynomial hierarchy
   - Lean 4

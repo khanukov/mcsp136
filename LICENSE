@@ -1,4 +1,4 @@
-Deterministic one-pass circuit search with a quadratic number of second-level queries
+Proper learning with first counterexamples and one-pass circuit search
 Copyright (c) 2026 Dmitry Khanukov
 
 The following licenses apply to different parts of this work.
@@ -10,6 +10,8 @@ The following licenses apply to different parts of this work.
 * The author's MCSP-135 parser and field codecs included in
   Proof136/Format135.lean and the adapted channel in Proof136/Channel.lean
   use the MIT License in this distribution. See AUDIT.md for provenance.
+* The adaptations of MCSP-138 in Proof136/Toeplitz.lean and
+  Proof136/Shatter.lean are covered by the same MIT notice.
 * The original Lean formalization, scripts, tests, build configuration and
   accompanying verification files are licensed under the MIT License.
   See LICENSES/MIT.txt.
@@ -21,8 +23,8 @@ The following licenses apply to different parts of this work.
 Other third-party works and dependencies retain their own terms. This notice
 applies to the extent that the author holds the relevant rights.
 
-For academic use please cite Dmitry Khanukov, "One-pass circuit search
-with few second-level oracle calls" (2026), version 0.5.0. See CITATION.cff
-or CITATION.bib. This request adds no condition to the licenses.
+For academic use please cite Dmitry Khanukov, "Proper learning with first
+counterexamples and one-pass circuit search" (2026), version 0.6.0.
+See CITATION.cff or CITATION.bib. This request adds no condition to the licenses.
 
 Source: https://github.com/khanukov/mcsp136

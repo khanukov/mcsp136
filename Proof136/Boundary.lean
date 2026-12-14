@@ -28,14 +28,14 @@ theorem crossed {a : Active n L} (x : Addr n) (h : Live D f x.val a)
   have hp : Past D f p := observed D f x h
   by_contra no
   apply h.barrier c hc (ge.trans_lt x.isLt)
-  apply small_accept _ _ (Nat.succ_pos _)
+  apply slimYes _ _ (Nat.succ_pos _)
   intro y
   by_cases lt : y.val < a.stop+1 ∧ Eligible L y
   · have early : y.val < p.i := by change _ < x.val+1; omega
     have big : ¬ 16*(support D p y).card ≤ 15*limit a.u := by
       intro le
       apply no
-      exact ⟨y,early,lt.2,small_accept _ _ (Nat.succ_pos _) (fun _ => le)⟩
+      exact ⟨y,early,lt.2,slimYes _ _ (Nat.succ_pos _) (fun _ => le)⟩
     have splitCard : (support D p y).card + (dissent D a.log c (a.stop+1) y).card =
         (space D a.log).card := by
       simp only [support,dissent,lt.1,lt.2,true_and,hp.read _ early,hc.2]
@@ -71,7 +71,7 @@ theorem stays {a : Active n L} (x : Addr n) (h : Live D f x.val a)
 theorem startYes {p : Checkpoint n L} (hp : Past D f p) {c} (hc : Solves D f c) :
     Ready D p 0 c := by
   refine ⟨Nat.zero_le _,hp.keep c hc, fun x hx => (hc.2 _).trans (hp.read x hx).symm,
-    small_accept _ _ (Nat.succ_pos _) ?_⟩
+    slimYes _ _ (Nat.succ_pos _) ?_⟩
   simp [dissent]
 
 theorem activated {p : Checkpoint n L} {c t} (hp : Past D f p)

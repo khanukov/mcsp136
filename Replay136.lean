@@ -18,9 +18,12 @@ def main : IO Unit := do
     `Proof136.HashProgram, `Proof136.MatrixProgram, `Proof136.ShortOracle, `Proof136.FormulaProgram,
     `Proof136.StackBounds,
     `Proof136.Polynomial, `Proof136.Rates, `Proof136.Grid, `Proof136.SparseInputs,
+    `Proof136.Toeplitz, `Proof136.Cover, `Proof136.Slim,
     `Proof136.Horizon, `Proof136.Boundary, `Proof136.Client, `Proof136.HorizonGame,
-    `Proof136.HorizonProgram, `Proof136.Register, `Proof136.Channel, `Proof136.OnePass,
-    `Proof136.Format135, `Proof136.Bridge135, `Proof136]
+    `Proof136.SlimProgram, `Proof136.HorizonProgram, `Proof136.Register, `Proof136.Channel, `Proof136.OnePass,
+    `Proof136.Format135, `Proof136.Bridge135, `Proof136.Ordered, `Proof136.Network,
+    `Proof136.Multiplexer, `Proof136.Shatter, `Proof136.TeacherLower, `Proof136.Projection, `Proof136.ShortQuery,
+    `Proof136.Compact, `Proof136.CompactStream, `Proof136.StreamLower, `Proof136]
   let mut cs : Std.HashMap Name ConstantInfo := {}
   -- Replay in dependency order. Each file has its own private-name scope.
   -- Preserve every checked declaration and reset only elaborator bookkeeping
@@ -34,7 +37,30 @@ def main : IO Unit := do
         localDecls := localDecls.insert c.name c
         cs := cs.insert c.name c
     checked := Environment.ofKernelEnv (← checked.replay localDecls).toKernelEnv
-  for n in [`Sparse.binaryMCSP, `Sparse.localResources, `Sparse.fixedOracleMCSP,
+  for n in [`Sparse.Ordered.general,
+    `Sparse.Ordered.orderedSearch,
+    `Sparse.Ordered.teacherLower,
+    `Sparse.Ordered.properize, `Sparse.Ordered.noTeacherGap,
+    `Sparse.Ordered.circuitLower,
+    `Sparse.Network.fullPrefix,
+    `Sparse.Network.compile,
+    `Sparse.Horizon.slimSound,
+    `Sparse.Horizon.slimYes,
+    `Sparse.Horizon.checkSpec,
+    `Sparse.Toe.collision,
+    `Sparse.Short.learning,
+    `Sparse.Short.streaming,
+    `Sparse.Short.matrix,
+    `Sparse.Short.bitSpec,
+    `Sparse.Short.nearQuadratic,
+    `Sparse.Short.quadraticLength,
+    `Sparse.Short.streamLower,
+    `Sparse.Short.malformed,
+    `Sparse.Short.shortScan,
+    `Sparse.Short.trafficEq,
+    `Sparse.optimalLF,
+    `Sparse.compactMCSP,
+    `Sparse.binaryMCSP, `Sparse.localResources, `Sparse.fixedOracleMCSP,
     `Sparse.equivalenceLearning, `Sparse.Tableau.packetToQBF, `Sparse.Tableau.satSpec,
     `Sparse.Tableau.outerReduction, `Sparse.Tableau.compileSpec, `Sparse.Tableau.questionRoundTrip, `Sparse.uniformOracleMCSP,
     `Sparse.Stack.uniformToStack, `Sparse.Stack.quantifiedMachine, `Sparse.Stack.programSpec, `Sparse.Stack.execCode, `Sparse.Stack.stackBound,

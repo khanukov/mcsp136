@@ -1,3 +1,5 @@
+import Proof136.Projection
+import Proof136.StreamLower
 import Proof136.Bridge135
 import Proof136.OnePass
 import Proof136.FormulaProgram
@@ -466,4 +468,48 @@ theorem jointMCSP135 (n s : ℕ) (tab : Table n) :
     · rintro ⟨g,valid,e⟩
       exact ⟨Format135.serialize n g,(Format135.forward g valid tab e).2⟩
 
+
+/-- The compact wire agrees with the unrolled verifier on all reached choices.
+    The oracle receives only data. Its two blocks run the same stack program. -/
+theorem compactMCSP (n s : ℕ) (tab : Table n) :
+    let L := codeLen n s
+    let r := Short.state n s tab (2^n)
+    let p := Horizon.scan (circuits n s) tab (2^n)
+    Short.execute n s Short.language (List.ofFn tab) = some (Horizon.answer r.1,r.2) ∧
+    IsCircuitAnswer s tab (Horizon.answer r.1) ∧
+    Format135.Correct135 s tab ((Horizon.answer r.1).map (Format135.exportCode n s)) ∧
+    r.2 ≤ Horizon.total n L ∧ Horizon.total n L ≤ 10*L^2+14*L+5 ∧
+    Only (Short.bit n s) Horizon.Shape p ∧ Short.traffic p = r.2 * Short.size n s ∧
+    Short.size n s = (2*L+1)*(n+2)+4*L+3*n+s+8 ∧
+    (n ≤ L → Short.size n s ≤ 7*L^2 ∧
+      Short.aLen n s + Short.bLen n s ≤ 53600*((L+1)*Horizon.lg n L)^2) ∧
+    (∀ q : Horizon.Task n L, Horizon.Shape q →
+      (Short.emit q).length = Short.size n s ∧
+      (Short.program (Short.norm q)).length ≤ Horizon.programLimit n s ∧
+      (Short.language (Short.emit q) = true ↔ ∃ p : Word (Short.aLen n s),
+       ∀ y : Word (Short.bLen n s),
+         Stack.runBit (Fin.append p y) (Short.program (Short.norm q)) = true)) := by
+  obtain ⟨a,_,b,c,_,o,t⟩ := Short.streaming n s tab
+  have eq : Short.state n s tab (2^n) = Horizon.prefixState n s tab (2^n) :=
+    (Short.shortScan _ _ _ _ le_rfl).1
+  obtain ⟨⟨v,k,r,ok,_,out,_⟩,_⟩ := jointMCSP135 n s tab
+  rw [Horizon.rawStream,← eq] at r
+  obtain ⟨rfl,rfl⟩ := Prod.mk.inj (Option.some.inj r)
+  exact ⟨a,ok,out,b,c,o,t,Short.sizeEq _ _,fun h =>
+    ⟨Short.quadraticLength h,Short.nearQuadratic h⟩,Short.matrix⟩
+
+/-- Minimax teacher complexity. Lower bounds allow any proposal table and
+    any target-independent auxiliary replies. The upper bound also handles
+    unrealizable tables. -/
+theorem optimalLF (n s : ℕ) :
+    let L := codeLen n s
+    let C := circuits n s
+    let O := Short.bit n s
+    (∀ f, let r := Ordered.run O f (Ordered.learner C)
+          Ordered.Proper C O f (Ordered.learner C) ∧ Correct C f r.out ∧
+          r.teacher ≤ 2*L+1 ∧ r.bits ≤ Horizon.total n L ∧ Horizon.total n L ≤ 14*L^2) ∧
+    (Network.Regime n s → ∀ (B : Horizon.Task n L → Bool) (p : Ordered.Tree n L),
+      (∀ f, Ordered.Real C f → Correct C f (Ordered.run B f p).out) →
+      ∃ f, Ordered.Real C f ∧ L ≤ 256*(Ordered.run B f p).teacher) :=
+  ⟨Short.learning n s,fun h => Ordered.circuitLower h⟩
 end Sparse

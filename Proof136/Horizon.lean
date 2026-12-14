@@ -1,3 +1,4 @@
+import Proof136.Slim
 import Proof136.SparseInputs
 
 namespace Sparse.Horizon
@@ -32,11 +33,11 @@ def support (D : Instance n L) (p : Checkpoint n L) (x : Addr n) :=
 def Ready (D : Instance n L) (p : Checkpoint n L) (t : ℕ) (c : Word L) :=
   t ≤ 2^n ∧ fits D p.log c = true ∧
   (∀ x : Addr n, x.val < p.i → D.eval c x = known D p x) ∧
-  Small (dissent D p.log c t) (limit p.u)
+  Slim (dissent D p.log c t) (limit p.u)
 
 def Light (D : Instance n L) (p : Checkpoint n L) (x : Addr n) :=
   x.val < p.i ∧ Eligible L x ∧
-  Small (fun _ : Addr n => support D p x) (limit p.u)
+  Slim (fun _ : Addr n => support D p x) (limit p.u)
 
 inductive Task (n L : ℕ)
   | pick (p : Checkpoint n L) (t : ℕ) (r : List (Fin L)) (v : Word L)
@@ -103,9 +104,9 @@ structure Live (i : ℕ) (a : Active n L) : Prop where
   keep : ∀ c, Solves D f c → fits D a.log c = true
   member : fits D a.log a.code = true
   exactPast : ∀ x : Addr n, x.val < i → D.eval a.code x = f x
-  small : Small (dissent D a.log a.code a.stop) (limit a.u)
+  small : Slim (dissent D a.log a.code a.stop) (limit a.u)
   barrier : ∀ c, Solves D f c → a.stop < 2^n →
-    ¬ Small (dissent D a.log c (a.stop+1)) (limit a.u)
+    ¬ Slim (dissent D a.log c (a.stop+1)) (limit a.u)
   fresh : Fresh a.log
   validStop : a.stop ≤ 2^n
 
@@ -127,8 +128,8 @@ theorem initial : Past D f (blank n L) := by
     simp [fits,blank,h.1]
 
 theorem restrictSmall (S : Addr n → Finset (Word L)) (M : ℕ)
-    (h : Small S M) (x : Addr n) : Small (fun _ : Addr n => S x) M := by
-  unfold Small at *
+    (h : Slim S M) (x : Addr n) : Slim (fun _ : Addr n => S x) M := by
+  unfold Slim at *
   split at h
   · rw [if_pos (by omega)]
     exact ⟨h.1,fun _ => h.2 x⟩
@@ -164,7 +165,7 @@ theorem recorded {p : Checkpoint n L} (hp : Past D f p) (le : p.log.length ≤ 2
   · change shrink p.u ≤ _
     exact (show shrink p.u ≤ p.u by unfold shrink; omega).trans z.2.1
   · rw [recordSpace]
-    exact Nat.le_of_lt_succ (small_sound _ _ hw.2.2 w)
+    exact Nat.le_of_lt_succ (slimSound _ _ hw.2.2 w)
   · intro c hc
     rw [← membership,recordSpace,support,mem_filter,membership]
     exact ⟨hp.keep _ hc,(hc.2 _).trans (hp.read _ hw.1).symm⟩

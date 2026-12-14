@@ -1,20 +1,20 @@
 {
-  "title": "Deterministic one-pass circuit search with a quadratic number of second-level queries — Lean 4 formalization",
+  "title": "Proper learning with first counterexamples and one-pass circuit search — Lean 4 formalization",
   "upload_type": "software",
   "creators": [
     {
       "name": "Khanukov, Dmitry"
     }
   ],
-  "description": "<p>This software archive includes the Lean 4.19.0 project with a dependency lockfile, regression tests, a verification log and an eight-page preprint.</p>\n<p>A deterministic one-pass algorithm reads the truth table of a Boolean function and returns a circuit of at most s gates, or certifies that none exists. With L-bit circuit descriptions it uses at most 10L² + 14L + 5 one-bit replies from one fixed second-level oracle. This holds even for n larger than L. The algorithm selects a prefix-consistent circuit, certifies how long it can be used and extracts an observed bit with small support whenever progress is needed. A sparse address grid bounds both searches. The Lean 4 proof checks exact search on all inputs, compatibility with the MCSP-135 parser, the query bound, polynomial communication, the persistent register and a fixed bounded word verifier. The conventional tape simulation is discussed in the paper.</p>\n<p>Dmitry Khanukov is the sole author. He used OpenAI GPT-6.3 Astra for proof development, Lean 4 formalization, test design and manuscript preparation. The author takes responsibility for the work. This preprint has not been peer reviewed.</p>\n<p>The original Lean code, tests, build configuration and verification files use the MIT License. The accompanying paper and documentation are licensed under CC BY 4.0. Proof136/Machine.lean and Proof136/PolynomialTime.lean retain their upstream Apache 2.0 license.</p>",
-  "version": "0.5.0",
+  "description": "<p>This software archive contains a Lean 4.19.0 formalization, pinned dependencies, verification scripts, tests, a verification log and the accompanying preprint.</p>\n<p>A lexicographically first equivalence teacher either confirms a proposed Boolean function or returns its first disagreement with an unknown table. For classes with L-bit descriptions, polynomial-time legality and evaluation, and n ≤ L input bits, we give a deterministic proper learner using at most 2L + 1 teacher calls and O(L²) one-bit answers from one fixed language in the second level of the polynomial hierarchy. The learner also rejects unrealizable targets. For Boolean circuits the bound holds for arbitrary n and gate budget s. We prove a simulation eliminating improper proposals at no additional teacher cost, and a matching Θ(L) worst-case teacher bound for circuits when r = ⌊log₂ s⌋ ≥ 16 and 2r ≤ n ≤ s. A one-pass streaming variant uses at most 10L² + 14L + 5 auxiliary replies. Its worst-case cost is quadratic in the same range. The latter lower bound concerns this particular algorithm. For n ≤ L the compact circuit predicate has O(L²) transmitted bits and O(L² log²(L + 2)) quantified bits per request. The Lean 4 artifact covers correctness, rejection, combinatorial bounds, encodings and compiled predicates. The conventional bit-time analysis is in the paper.</p>\n<p>Dmitry Khanukov is the sole author and takes responsibility for the work. OpenAI GPT-6.3 Astra and Codex assisted with research, proof development, Lean formalization, testing and manuscript preparation. This preprint has not been peer reviewed.</p>\n<p>The original code uses MIT. The preprint and documentation are licensed under CC BY 4.0. Proof136/Machine.lean and Proof136/PolynomialTime.lean retain Apache 2.0.</p>",
+  "version": "0.6.0",
   "access_right": "open",
   "license": "mit",
   "language": "eng",
   "keywords": [
-    "Minimum Circuit Size Problem",
-    "circuit complexity",
     "exact learning",
+    "equivalence queries",
+    "Minimum Circuit Size Problem",
     "streaming algorithms",
     "polynomial hierarchy",
     "Lean 4"

@@ -1,4 +1,4 @@
-import Proof136.HorizonGame
+import Proof136.SlimProgram
 import Proof136.Polynomial
 
 namespace Sparse.Horizon
@@ -71,16 +71,16 @@ theorem onEval (ρ : Word d) (p : Checkpoint n (codeLen n s)) (hp : Bounded p)
       on (circuits n s) p (addressOf ρ x) (addressOf ρ y) (bits ρ g) := by
   simp only [onExpr,conj,same,ev,bop,cellBit,meetsSpec,atSpec,replaySpec ρ p hp,on]
 
-def addrPins (z : Tape d (n+firstBits n L)) := front (a:=n) (b:=firstBits n L) z
-def auxPins (z : Tape d (n+firstBits n L)) := back (a:=n) (b:=firstBits n L) z
+def addrPins (z : Tape d (n+pWidth n L)) := front (a:=n) (b:=pWidth n L) z
+def auxPins (z : Tape d (n+pWidth n L)) := back (a:=n) (b:=pWidth n L) z
 
-def expression (q : Task n (codeLen n s)) (z : Tape d (n+firstBits n (codeLen n s)))
-    (y : Tape d (secondBits n (codeLen n s))) : E d :=
+def expression (q : Task n (codeLen n s)) (z : Tape d (n+pWidth n (codeLen n s)))
+    (y : Tape d (yWidth n (codeLen n s))) : E d :=
   let w := addrPins z
   let b := auxPins z
-  let c := proofCode b
-  let x := queryX y
-  let gameAt := fun P M => game P M (proofKeys b) (queryW y) (queryA y) (queryZ y)
+  let c := tinyProofCode b
+  let x := tinyQueryX y
+  let gameAt := fun P M => tinyGame P M (tinyProofKeys b) (tinyQueryW y) (tinyQueryA y) (tinyQueryZ y)
   match q with
   | .pick p t r v =>
     conj (conj (conj (conj (matchPins (List.finRange _) r v c) (.lit (decide (t ≤ 2^n))))
@@ -91,29 +91,29 @@ def expression (q : Task n (codeLen n s)) (z : Tape d (n+firstBits n (codeLen n 
       (gameAt (onExpr p w) (limit p.u))
 
 theorem expressionSpec (ρ : Word d) (q : Task n (codeLen n s)) (hq : Shape q)
-    (z : Tape d (n+firstBits n (codeLen n s))) (y : Tape d (secondBits n (codeLen n s))) :
+    (z : Tape d (n+pWidth n (codeLen n s))) (y : Tape d (yWidth n (codeLen n s))) :
     (ev ρ (expression q z y)).b = checkBits (circuits n s) q (bits ρ z) (bits ρ y) := by
   cases q with
   | pick p t r v =>
-    have g := gameEval ρ (offExpr p.log t (proofCode (auxPins z)) (queryX y))
-      (off (circuits n s) p.log t (bits ρ (proofCode (auxPins z)))) (queryX y)
+    have g := tinyGameEval ρ (offExpr p.log t (tinyProofCode (auxPins z)) (tinyQueryX y))
+      (off (circuits n s) p.log t (bits ρ (tinyProofCode (auxPins z)))) (tinyQueryX y)
       (offEval ρ p.log t hq.2.1 _ _) (limitBound p hq.1)
-      (proofKeys (auxPins z)) (queryW y) (queryA y) (queryZ y)
+      (tinyProofKeys (auxPins z)) (tinyQueryW y) (tinyQueryA y) (tinyQueryZ y)
     simp only [expression,conj,impl,same,ev,bop,uop,cellBit,g,matchSpec ρ _ List.mem_finRange,
       meetsSpec,earlierSpec ρ _ (hq.1.2.2.trans (Nat.le_succ _)),atSpec,replaySpec ρ p hq.1]
     rfl
   | point p t =>
-    have g := gameEval ρ (onExpr p (addrPins z))
-      (on (circuits n s) p (addressOf ρ (addrPins z))) (queryX y)
+    have g := tinyGameEval ρ (onExpr p (addrPins z))
+      (on (circuits n s) p (addressOf ρ (addrPins z))) (tinyQueryX y)
       (onEval ρ p hq.1 _ _) (limitBound p hq.1)
-      (proofKeys (auxPins z)) (queryW y) (queryA y) (queryZ y)
+      (tinyProofKeys (auxPins z)) (tinyQueryW y) (tinyQueryA y) (tinyQueryZ y)
     simp only [expression,conj,ev,bop,cellBit,g,lightSpec,
       earlierSpec ρ _ (hq.2.trans (Nat.le_succ _)),earlierSpec ρ _ (hq.1.2.2.trans (Nat.le_succ _))]
     rfl
 def fibreCost (n s : ℕ) := fitCost n s + 2*netCost n s + 16*n + 2*codeLen n s + 48
 def programLimit (n s : ℕ) :=
   let L := codeLen n s
-  gameCost n L (fibreCost n s) + fibreCost n s + 4*(n+L) + 20
+  tinyGameCost n L (fibreCost n s) + fibreCost n s + 4*(n+L) + 20
 
 theorem offCost (l : Log n (codeLen n s)) (le : l.length ≤ 2*codeLen n s+1) (t : ℕ)
     (c : Candidate d n s) (x : Tape d n) (g : Candidate d n s) :
@@ -134,34 +134,34 @@ theorem onCost (p : Checkpoint n (codeLen n s)) (h : Bounded p) (x : Tape d n)
   omega
 
 theorem expressionCost (q : Task n (codeLen n s)) (hq : Shape q)
-    (z : Tape d (n+firstBits n (codeLen n s))) (y : Tape d (secondBits n (codeLen n s))) :
+    (z : Tape d (n+pWidth n (codeLen n s))) (y : Tape d (yWidth n (codeLen n s))) :
     size (expression q z y) ≤ programLimit n s := by
   cases q with
   | pick p t r v =>
-    have g := gameBound _ (offCost p.log hq.1.1 t (proofCode (auxPins z)) (queryX y))
-      (limit p.u) (proofKeys (auxPins z)) (queryW y) (queryA y) (queryZ y)
-    have a := matchCost (List.finRange _) r v (proofCode (auxPins z))
-    have b := meetsCost p.log hq.1.1 (proofCode (auxPins z))
-    have e := atCost (proofCode (auxPins z)) (queryX y)
-    have f := atCost (fixed p.old) (queryX y)
+    have g := tinyGameBound _ (offCost p.log hq.1.1 t (tinyProofCode (auxPins z)) (tinyQueryX y))
+      (limit p.u) (tinyProofKeys (auxPins z)) (tinyQueryW y) (tinyQueryA y) (tinyQueryZ y)
+    have a := matchCost (List.finRange _) r v (tinyProofCode (auxPins z))
+    have b := meetsCost p.log hq.1.1 (tinyProofCode (auxPins z))
+    have e := atCost (tinyProofCode (auxPins z)) (tinyQueryX y)
+    have f := atCost (fixed p.old) (tinyQueryX y)
     simp only [expression,programLimit,conj,impl,same,earlier,lt,replay,eqn,literal,
       size,valSize,List.length_finRange,fibreCost] at *
     omega
   | point p t =>
-    have g := gameBound _ (onCost p hq.1 (addrPins z)) (limit p.u)
-      (proofKeys (auxPins z)) (queryW y) (queryA y) (queryZ y)
+    have g := tinyGameBound _ (onCost p hq.1 (addrPins z)) (limit p.u)
+      (tinyProofKeys (auxPins z)) (tinyQueryW y) (tinyQueryA y) (tinyQueryZ y)
     have a := lightCost (codeLen n s) (addrPins z)
     simp only [expression,programLimit,conj,earlier,lt,literal,size,valSize,List.length_finRange,fibreCost] at *
     omega
 
 def wire (q : Task n (codeLen n s)) :=
-  let a := n+firstBits n (codeLen n s)
-  let b := secondBits n (codeLen n s)
+  let a := n+pWidth n (codeLen n s)
+  let b := yWidth n (codeLen n s)
   issue a b (expression q (first a b) (second a b))
 
 def oracleBit (n s : ℕ) (q : Task n (codeLen n s)) := fixedLanguage (wire q)
 def bitsLimit (n s : ℕ) :=
-  wireCost (n+firstBits n (codeLen n s)+secondBits n (codeLen n s)) (programLimit n s)
+  wireCost (n+pWidth n (codeLen n s)+yWidth n (codeLen n s)) (programLimit n s)
 
 theorem wireSpec (q : Task n (codeLen n s)) (hq : Shape q) :
     oracleBit n s q = judge (circuits n s) q := by
@@ -191,11 +191,11 @@ local notation "C" => constantPoly
 
 theorem fibrePoly : Poly fibreCost := fitPoly ⊞ C 2 ⊠ netPoly ⊞ C 16 ⊠ nPoly ⊞ C 2 ⊠ codePoly ⊞ C 48
 theorem programPoly : Poly programLimit :=
-  gamePoly fibrePoly ⊞ fibrePoly ⊞ C 4 ⊠ (nPoly ⊞ codePoly) ⊞ C 20
+  tinyGamePoly fibrePoly ⊞ fibrePoly ⊞ C 4 ⊠ (nPoly ⊞ codePoly) ⊞ C 20
 theorem bitsPoly : Poly bitsLimit := by
-  have d : Poly (fun n s => n+firstBits n (codeLen n s)+secondBits n (codeLen n s)) := by
+  have d : Poly (fun n s => n+pWidth n (codeLen n s)+yWidth n (codeLen n s)) := by
     simp only [Nat.add_assoc]
-    exact nPoly ⊞ argPoly
+    exact nPoly ⊞ tinyArgPoly
   exact C 1 ⊞ (d ⊞ C 2 ⊞ (programPoly ⊞ C 1 ⊞ programPoly ⊠ (C 19 ⊞ d)))
 
 theorem countPoly : Poly (fun n s => total n (codeLen n s)) := by

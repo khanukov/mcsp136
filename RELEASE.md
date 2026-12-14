@@ -1,43 +1,33 @@
-# MCSP-135 and MCSP-136 · Publication files · 0.5.0
-
-The combined result supersedes the panel query bound in [version 0.4.1](https://github.com/khanukov/mcsp136/tree/8218e9322c06a885b7e61f9ea330768c049b00e5). The same run can return the earlier [MCSP-135](https://github.com/khanukov/mcsp135/tree/cfea631fa8d1915dbd66a4690eb8c3dd9789b9af) format. The [proof map](AUDIT.md) distinguishes the new results from the older applications.
+# Release notes and deposit information · 0.6.0
 
 ## Preprint
 
-| Field | Value |
-|---|---|
-| Title | Deterministic one-pass circuit search with a quadratic number of second-level queries |
-| Creator | Khanukov, Dmitry |
-| Version | 0.5.0 |
-| Resource type | Publication / Preprint |
-| Language | English |
-| Manuscript date | 14 December 2026 |
-| License for the paper | Creative Commons Attribution 4.0 International (CC BY 4.0) |
-| Keywords | Minimum Circuit Size Problem, circuit complexity, exact learning, streaming algorithms, polynomial hierarchy, Lean 4 |
-| Repository | https://github.com/khanukov/mcsp136 |
+**Proper learning with first counterexamples and one-pass circuit search**
 
-### Description
+Dmitry Khanukov · 14 December 2026 · English · Version 0.6.0 · CC BY 4.0
 
-A deterministic one-pass algorithm reads the truth table of a Boolean function and returns a circuit of at most s gates, or certifies that none exists. With L-bit circuit descriptions it uses at most 10L² + 14L + 5 one-bit replies from one fixed second-level oracle. This holds even for n larger than L. The algorithm selects a prefix-consistent circuit, certifies how long it can be used and extracts an observed bit with small support whenever progress is needed. A sparse address grid bounds both searches. The Lean 4 proof checks exact search on all inputs, compatibility with the MCSP-135 parser, the query bound, polynomial communication, the persistent register and a fixed bounded word verifier. The conventional tape simulation is discussed in the paper.
+**Abstract**
 
-### Author and AI disclosure
+A lexicographically first equivalence teacher either confirms a proposed Boolean function or returns its first disagreement with an unknown table. For classes with L-bit descriptions, polynomial-time legality and evaluation, and n ≤ L input bits, we give a deterministic proper learner using at most 2L + 1 teacher calls and O(L²) one-bit answers from one fixed language in the second level of the polynomial hierarchy. The learner also rejects unrealizable targets. For Boolean circuits the bound holds for arbitrary n and gate budget s. We prove a simulation eliminating improper proposals at no additional teacher cost, and a matching Θ(L) worst-case teacher bound for circuits when r = ⌊log₂ s⌋ ≥ 16 and 2r ≤ n ≤ s. A one-pass streaming variant uses at most 10L² + 14L + 5 auxiliary replies. Its worst-case cost is quadratic in the same range. The latter lower bound concerns this particular algorithm. For n ≤ L the compact circuit predicate has O(L²) transmitted bits and O(L² log²(L + 2)) quantified bits per request. The Lean 4 artifact covers correctness, rejection, combinatorial bounds, encodings and compiled predicates. The conventional bit-time analysis is in the paper.
 
-Dmitry Khanukov is the sole author. He used OpenAI GPT-6.3 Astra for proof development, Lean 4 formalization, test design and manuscript preparation. The author takes responsibility for the work. This preprint has not been peer reviewed.
+**Keywords** · exact learning, equivalence queries, first counterexamples, search-MCSP, streaming algorithms, polynomial hierarchy, Lean 4.
+
+**Disclosure** · Dmitry Khanukov is the sole author and takes responsibility for the work. OpenAI GPT-6.3 Astra and Codex assisted with research, proof development, Lean formalization, testing and manuscript preparation. This preprint has not been peer reviewed.
 
 ## Software and rights
 
-The [software citation](CITATION.cff) and [Zenodo metadata](.zenodo.json) identify the Lean formalization. The [BibTeX file](CITATION.bib) supplies separate citations for the paper and the software. No DOI is assumed.
+The software title appends “— Lean 4 formalization” to the paper title. [CITATION.cff](CITATION.cff) and the Zenodo software metadata describe that artifact. [CITATION.bib](CITATION.bib) separates the two citations. The original code is distributed under MIT, the paper and documentation under CC BY 4.0, and the two imported Uniform V1 modules under Apache 2.0. See [LICENSE](LICENSE) and [third-party attribution](third_party/p-np2/README.md).
 
-* The paper, written proofs and documentation use [CC BY 4.0](LICENSES/CC-BY-4.0.txt).
-* The original formalization, scripts, tests, build configuration and verification files use the [MIT License](LICENSES/MIT.txt).
-* The two Uniform V1 files from khanukov/p-np2 keep [Apache-2.0](third_party/p-np2/LICENSE). See [attribution](third_party/p-np2/README.md) and the complete [license scope](LICENSE).
+For a preprint record use [paper.pdf](paper.pdf), the paper title and the abstract above. For a software record use a source archive of the exact verified revision, including licenses and the manifest. Relate the two records if both are deposited. Replace moving links with the immutable revision in external metadata. Check existing records before making a new version. This repository supplies no new DOI.
 
-## Reproduction and deposit
+## Changes from 0.5.0
 
-Run bash package.sh in a clean checkout with the dependencies in [README.md](README.md). It builds the proof, audits the dependencies, replays the project in the Lean kernel, runs the tests, prints theorem signatures and exports the Git revision with a PDF and SHA-256 checksums. See [AUDIT.md](AUDIT.md) for the distinction between verified word-machine bounds and tape simulation arguments.
+- The main theorem covers any efficiently testable and evaluable finite binary class with n ≤ L. Circuit search is a corollary, including the n > L case via a sparse grid.
+- LF access and streaming access now have separate, explicit definitions. The projection theorem removes any information-theoretic advantage of improper LF proposals on realizable instances. A concrete circuit construction and prefix adversary give the matching teacher order.
+- The streaming lower bound measures the decisions made by this implementation. A lower bound for every polynomial-work streaming client would require substantially more.
+- A shorter powering parameter and binary Toeplitz hashes replace the modular construction on the main path. Compact requests transmit only the data. The expanded program route remains independently verified.
+- The paper has five main pages and three appendices. The verification and limitations are documented in [AUDIT.md](AUDIT.md). [run.log](run.log) records the checks.
 
-For a manual preprint record, upload paper.pdf and use the preprint metadata above. Link the exact source revision. If including the source archive in the same record, specify the different terms for the paper, original software and imported modules in the rights information.
+## Reproduce and package
 
-For a GitHub-linked software release, the repository includes metadata for a software record with the original code under MIT. Preserve the license notices for the paper and imports. When both the paper and software have published records, cross-link them and cite their identifiers separately. Avoid duplicate deposits of the same software version.
-
-[Zenodo upload guidance](https://help.zenodo.org/docs/deposit/create-new-upload/) · [Licenses](https://help.zenodo.org/docs/deposit/describe-records/licenses/) · [Software metadata](https://help.zenodo.org/docs/vcs/describe-software/zenodo-json/)
+On a clean Git checkout at the chosen commit, run `bash package.sh`. It runs the verification and type checks, archives the tracked files and writes the PDF, commit and checksum manifest into a temporary directory. No release or deposit is created by this script. The project requires Lean 4.19.0 and the pinned mathlib dependencies.

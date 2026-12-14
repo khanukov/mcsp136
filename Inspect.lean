@@ -80,3 +80,53 @@ import Proof136
 #check Sparse.Stack.uniformToStack
 #print axioms Sparse.Stack.quantifiedMachine
 #print axioms Sparse.Stack.uniformToStack
+
+#check Sparse.Ordered.general
+#print axioms Sparse.Ordered.general
+#check Sparse.Ordered.orderedSearch
+#print axioms Sparse.Ordered.orderedSearch
+#check Sparse.Ordered.teacherLower
+#print axioms Sparse.Ordered.teacherLower
+#check Sparse.Ordered.circuitLower
+#print axioms Sparse.Ordered.circuitLower
+#check Sparse.Network.fullPrefix
+#print axioms Sparse.Network.fullPrefix
+#check Sparse.Network.compile
+#print axioms Sparse.Network.compile
+#check Sparse.Horizon.slimSound
+#print axioms Sparse.Horizon.slimSound
+#check Sparse.Horizon.slimYes
+#print axioms Sparse.Horizon.slimYes
+#check Sparse.Horizon.checkSpec
+#print axioms Sparse.Horizon.checkSpec
+#check Sparse.Toe.collision
+#print axioms Sparse.Toe.collision
+#check Sparse.Short.learning
+#print axioms Sparse.Short.learning
+#check Sparse.Short.streaming
+#print axioms Sparse.Short.streaming
+#check Sparse.Short.matrix
+#print axioms Sparse.Short.matrix
+#check Sparse.Short.bitSpec
+#print axioms Sparse.Short.bitSpec
+#check Sparse.Short.nearQuadratic
+#print axioms Sparse.Short.nearQuadratic
+#check Sparse.Short.quadraticLength
+#print axioms Sparse.Short.quadraticLength
+#check Sparse.Short.streamLower
+#print axioms Sparse.Short.streamLower
+#check Sparse.Short.malformed
+#print axioms Sparse.Short.malformed
+#check Sparse.Short.shortScan
+#print axioms Sparse.Short.shortScan
+#check Sparse.Short.trafficEq
+#print axioms Sparse.Short.trafficEq
+#check Sparse.optimalLF
+#print axioms Sparse.optimalLF
+#check Sparse.compactMCSP
+#print axioms Sparse.compactMCSP
+
+#check Sparse.Ordered.properize
+#print axioms Sparse.Ordered.properize
+#check Sparse.Ordered.noTeacherGap
+#print axioms Sparse.Ordered.noTeacherGap

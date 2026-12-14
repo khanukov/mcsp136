@@ -98,3 +98,16 @@ def oldAnd := Sparse.Format135.exportCode 2 1 andCode
 #guard Sparse.codeLen 32 32 == 686
 #guard Sparse.callLimit 32 32 == 7958871160
 #guard total 32 (Sparse.codeLen 32 32) == 1034589
+
+-- Short language, zero gates, malformed requests, teacher order, and sizes.
+#guard !Sparse.Short.language []
+#guard !Sparse.Short.language [false]
+#guard !Sparse.Short.language [false,false]
+#guard (Sparse.Ordered.first (n:=2) (fun _ => false) (fun x => decide (x.val ≥ 2))) == some 2
+#guard (Sparse.Ordered.first (n:=2) (fun _ => true) (fun _ => true)).isNone
+#guard Sparse.Short.size 32 32 == 49562
+#guard Sparse.Short.aLen 32 32 == 102511203424
+#guard Sparse.Short.bLen 32 32 == 51255602038
+#guard Sparse.Horizon.reps 32 686 == 330
+#guard Sparse.Horizon.trials 32 686 == 226413
+#guard Nat.log2 65536 == 16 && 2*Nat.log2 65536 ≤ 226 && 226 ≤ 65536
