@@ -101,6 +101,7 @@
 'Sparse.binaryMCSP' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Sparse.localResources' depends on axioms: [propext, Classical.choice, Quot.sound]
 Checked 102 theorem axiom reports
+Kernel replay OK, 14 modules
 Modular pair checks: 490, isolation games: 256, exact tails: 9
 526336 {'yes': 31056, 'empty': 64028, 'final_no': 15060}
 {'hash_checks': 804, 'scale_checks': 1023, 'shift_large': 15, 'shift_small': 43, 'margin_checks': 35466}

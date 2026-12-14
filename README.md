@@ -21,7 +21,7 @@ Install elan, Bash and Python 3.10 or newer. The toolchain is Lean 4.19.0. Lake 
     lake exe cache get Mathlib/Data/Fintype/BigOperators.lean Mathlib/Algebra/BigOperators/Ring/Finset.lean Mathlib/Algebra/Order/BigOperators/Group/Finset.lean Mathlib/Data/ZMod/Basic.lean Mathlib/Tactic/Linarith.lean Mathlib/Tactic/Ring.lean Mathlib/Tactic/Positivity.lean Mathlib/Tactic/NormNum.lean
     bash verify.sh
 
-The first command fetches compiled dependencies. The second builds the proof, audits all named theorems against the axiom allowlist and executes three Python regression suites. Compare output after Lake messages with run.log. CI runs on pushes and pull requests.
+The first command fetches compiled dependencies. The second builds the proof, audits all named theorems against the axiom allowlist, replays the project modules in the Lean kernel and executes three Python regression suites. Compare output after Lake messages with run.log. CI runs on pushes and pull requests.
 
 To inspect the central statements, run
 

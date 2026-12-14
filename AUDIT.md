@@ -33,6 +33,7 @@ Core136.lean retains the initial generic lemmas for reproducibility. The new pro
 * The majority of 1000, 0100 and 0010 agrees with 0000 without a valid answer in that class. This example uses a general class, not the full circuit class.
 * tests.py explores 526336 bisection leaves and 110144 four-bit class/table combinations, using population majority. 31056 succeed, 64028 empty early and 15060 need final rejection. historical.py checks the previous proof's constants. These are finite regression tests and do not evaluate the full oracle at production sizes.
 * audit.py collects all named theorem declarations in the project's current source layout. It rejects unknown axiom dependencies, missing reports and proof shortcuts. Inspect.lean displays the top-level types independently.
+* Replay136.lean imports Std and the selected mathlib modules, reads the 14 project modules separately and submits their safe, nonpartial declarations to the Lean kernel through Environment.replay. It checks that both main theorems appear only after replay. Dependencies remain trusted. This uses the same Lean kernel, with no claim of an independent kernel implementation.
 
 ## Remaining verification boundary
 
