@@ -1,0 +1,30 @@
+"""Check every named theorem in the checked-in Lean sources using Lean's axiom report."""
+from pathlib import Path
+from subprocess import run
+from tempfile import TemporaryDirectory
+import re
+
+allowed = {"propext", "Classical.choice", "Quot.sound"}
+names = []
+for path in [Path("Core136.lean"), *sorted(Path("Proof136").glob("*.lean")), Path("Proof136.lean")]:
+    ns = "MCSP" if path.name == "Core136.lean" else "Sparse"
+    src = path.read_text()
+    if re.search(r"\b(sorry|admit|axiom|opaque|unsafe|native_decide|partial)\b", src):
+        raise SystemExit(f"Review disallowed declaration or proof shortcut in {path}")
+    for name in re.findall(r"^(?:@\[[^\n]+\] )?(?:theorem|lemma) (\w+)", src, re.M):
+        names.append(f"{ns}.{name}")
+if "Sparse.binaryMCSP" not in names or len(set(names)) != len(names):
+    raise SystemExit("Main theorem missing or duplicate declarations")
+with TemporaryDirectory() as tmp:
+    audit = Path(tmp, "Audit.lean")
+    audit.write_text("import Proof136\n" + "".join(f"#print axioms {name}\n" for name in names))
+    report = run(["lake", "env", "lean", str(audit)], text=True, stdout=-1, check=True).stdout
+lines = report.splitlines()
+if len(lines) != len(names):
+    raise SystemExit(report)
+for name, line in zip(names, lines):
+    m = re.fullmatch(r"'(.*?)' (?:does not depend on any axioms|depends on axioms: \[(.*)\])", line)
+    if not m or m[1] != name or (m[2] and not set(m[2].split(", ")) <= allowed):
+        raise SystemExit("Unexpected dependency or output: " + line)
+print(report, end="")
+print(f"Checked {len(names)} theorem axiom reports")

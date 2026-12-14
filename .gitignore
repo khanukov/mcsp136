@@ -1,1 +1,6 @@
 .lake/
+*.olean
+*.ilean
+*.aux
+*.out
+paper.log
